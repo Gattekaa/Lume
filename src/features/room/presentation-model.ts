@@ -71,5 +71,15 @@ export function getPresentationControl(
       onClick: options.onStop,
     };
   }
+  if (state.isSelfPresenting || (state.isOwner && state.presenterId)) {
+    return {
+      label: state.isSelfPresenting
+        ? "Desistir de apresentar"
+        : "Retomar controle",
+      stopping: true,
+      disabled: !state.isConnected || state.isBusy,
+      onClick: options.onStop,
+    };
+  }
   return undefined;
 }

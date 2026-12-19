@@ -9,7 +9,7 @@ import {
   PlayerControls,
   type PlayerActions,
 } from "@/components/player-controls";
-import { button, ErrorBox } from "@/components/ui";
+import { button, secondaryButton, ErrorBox } from "@/components/ui";
 import {
   canStartPresentation,
   getPresentationLabel,
@@ -57,6 +57,10 @@ export function RoomStage({
     !!presentation.presenterId && (!isSelfPresenting || !!stream);
   const placeholder = getPresentationPlaceholder(presentation);
   const label = getPresentationLabel(presentation);
+  const pendingControl = !stream ? playerControls.presentation : undefined;
+  const controls = pendingControl
+    ? { ...playerControls, presentation: undefined }
+    : playerControls;
 
   return (
     <section
@@ -69,12 +73,12 @@ export function RoomStage({
             key={presentation.presenterId}
             stream={stream}
             local={isSelfPresenting}
-            controls={playerControls}
+            controls={controls}
           />
         </div>
       )}
       {!stream && (
-        <div className="max-h-full max-w-sm overflow-y-auto px-5 py-16 text-center">
+        <div className="relative z-[1] max-h-full max-w-sm overflow-y-auto px-5 py-16 text-center">
           <MonitorArrowUp
             size={34}
             weight="light"
@@ -100,15 +104,28 @@ export function RoomStage({
               o palco, usar o chat e a sincronização pela extensão.
             </p>
           )}
-          {canStartPresentation(presentation) && (
-            <button
-              disabled={isBusy || (hasRequested && !isSelfPresenting)}
-              className={`${button} mt-6`}
-              onClick={present}
-            >
-              {label}
-              {!isBusy && !hasRequested && <ArrowUpRight size={16} />}
-            </button>
+          {(canStartPresentation(presentation) || pendingControl) && (
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              {canStartPresentation(presentation) && (
+                <button
+                  disabled={isBusy || (hasRequested && !isSelfPresenting)}
+                  className={button}
+                  onClick={present}
+                >
+                  {label}
+                  {!isBusy && !hasRequested && <ArrowUpRight size={16} />}
+                </button>
+              )}
+              {pendingControl && (
+                <button
+                  className={isSelfPresenting ? secondaryButton : button}
+                  disabled={pendingControl.disabled}
+                  onClick={pendingControl.onClick}
+                >
+                  {pendingControl.label}
+                </button>
+              )}
+            </div>
           )}
           {presenter && !isSelfPresenting && connectionFailed && (
             <button
@@ -120,7 +137,7 @@ export function RoomStage({
           )}
         </div>
       )}
-      {!hasVideoSession && <PlayerControls actions={playerControls} />}
+      {!hasVideoSession && <PlayerControls actions={controls} />}
       {!chatVisible && isConnected && <ChatNotifications previews={previews} />}
       {presentationRequest && (
         <PresentationRequestNotice {...presentationRequest} />

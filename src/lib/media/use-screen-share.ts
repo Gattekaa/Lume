@@ -45,8 +45,9 @@ export function useScreenShare({
     setCaptureMetrics(null);
     setQualityLimitation(null);
     refreshTracks();
-    if (stream) socketRef.current?.emit("present:stop", () => {});
-  }, [refreshTracks]);
+    if (stream && roomRef.current?.presenterId === selfId)
+      socketRef.current?.emit("present:stop", () => {});
+  }, [selfId, refreshTracks]);
   const startScreen = useCallback(async () => {
     if (busyScreen.current || screenRef.current) return;
     const snapshot = roomRef.current;
@@ -54,7 +55,8 @@ export function useScreenShare({
       snapshot?.participants.some(
         (p) => p.id === selfId && p.role === "owner",
       ) && !snapshot.presenterId;
-    let hasGrant = snapshot?.presenterId === selfId;
+    const previouslyGranted = snapshot?.presenterId === selfId;
+    let hasGrant = previouslyGranted;
     if (!hasGrant && !canClaim) {
       setError("Solicite e receba permissão para apresentar primeiro.");
       return;
@@ -101,10 +103,13 @@ export function useScreenShare({
       if (!videoTrack || videoTrack.readyState !== "live")
         throw new Error("A captura foi encerrada. Escolha uma tela novamente.");
       const nativeConfirmed = await applyScreenConstraints(videoTrack);
-      if (
-        version !== epoch.current ||
-        (roomRef.current?.presenterId && roomRef.current.presenterId !== selfId)
-      ) {
+      const currentRoom = roomRef.current;
+      // An owner can receive the claim ACK before its room broadcast arrives.
+      // An existing guest grant, however, must still be present after capture.
+      const grantRevoked = previouslyGranted
+        ? currentRoom?.presenterId !== selfId
+        : !!currentRoom?.presenterId && currentRoom.presenterId !== selfId;
+      if (version !== epoch.current || currentRoom?.closed || grantRevoked) {
         captured.getTracks().forEach((t) => t.stop());
         return;
       }

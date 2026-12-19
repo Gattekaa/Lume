@@ -99,7 +99,10 @@ export function useRoomController(roomId: string) {
     leaveDisabled: !isConnected || commands.busy,
     presentation: getPresentationControl(presentation, {
       hasLocalCapture: !!media.localScreen,
-      onStop: media.stopScreen,
+      onStop:
+        isSelfPresenting && media.localScreen
+          ? media.stopScreen
+          : commands.stopPresentation,
     }),
     microphone: {
       enabled: media.mic,

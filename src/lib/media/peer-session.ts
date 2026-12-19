@@ -1,0 +1,241 @@
+import type { RefObject } from "react";
+import type { RoomState } from "../../../shared/protocol";
+import { clientId } from "../client-id";
+import { DEFAULT_PLAYBACK_PREFERENCES } from "../media-quality";
+import { subscribeMediaSignals } from "../media-signals";
+import { createChannelBinder } from "./channel";
+import type { ChannelMessage } from "./channel-message";
+import { CONNECTION_TIMEOUT, NEGOTIATION_ERROR, NETWORK_ERROR } from "./errors";
+import { startMediaMetrics, type MediaMetrics } from "./metrics";
+import { bindPeerEvents } from "./peer-events";
+import { bindPeerSenders } from "./senders";
+import { createSignalHandler } from "./signaling";
+import type { Peer, RoomSocket } from "./types";
+
+export const iceServers: RTCIceServer[] = [
+  { urls: "stun:stun.l.google.com:19302" },
+];
+export interface LocalMediaSources {
+  screenRef: RefObject<MediaStream | null>;
+  screenWire: RefObject<MediaStream | null>;
+  micRef: RefObject<MediaStream | null>;
+  micWire: RefObject<MediaStream | null>;
+  epoch: RefObject<number>;
+  stopScreen: () => void;
+  stopMic: () => void;
+}
+export interface PeerTransport {
+  peers: RefObject<Map<string, Peer>>;
+  failedPeers: RefObject<Set<string>>;
+  closePeer: (id: string) => void;
+  announce: () => void;
+  refreshTracks: () => void;
+  reportScreen: () => void;
+}
+export interface PeerSessionEvents {
+  onStreams: (
+    participantId: string,
+    streams: { screen?: MediaStream; audio?: MediaStream },
+  ) => void;
+  onStatus: (participantId: string, status: string) => void;
+  onError: (message: string) => void;
+  onConnected: () => void;
+  onPlaybackApplied: (
+    message: Extract<ChannelMessage, { type: "playback-applied" }>,
+  ) => void;
+  onMetrics: (metrics: MediaMetrics) => void;
+}
+export interface PeerSessionOptions {
+  socket: RoomSocket;
+  selfId: string;
+  roomRef: RefObject<RoomState | null>;
+  sources: LocalMediaSources;
+  transport: PeerTransport;
+  events: PeerSessionEvents;
+}
+
+function createPeerState(selfId: string, participantId: string): Peer {
+  const pc = new RTCPeerConnection({ iceServers });
+  const peer: Peer = {
+    generation: clientId(),
+    remoteGeneration: null,
+    pc,
+    makingOffer: false,
+    ignoreOffer: false,
+    settingAnswer: false,
+    started: selfId < participantId,
+    operations: Promise.resolve(),
+    candidates: [],
+    streams: new Map(),
+    senders: new Map(),
+    syncTracks: () => {},
+    remoteScreen: null,
+    remoteMic: null,
+    bytes: 0,
+    timestamp: 0,
+    requested: { ...DEFAULT_PLAYBACK_PREFERENCES },
+    preferenceVersion: -1,
+    appliedPreferenceVersion: -1,
+    screenSource: null,
+  };
+  return peer;
+}
+
+/** Owns browser connections and reports domain events, independently of React state. */
+export function createPeerSession({
+  socket,
+  selfId,
+  roomRef,
+  sources,
+  transport,
+  events,
+}: PeerSessionOptions) {
+  const { screenRef, screenWire, micRef, micWire, epoch, stopScreen, stopMic } =
+    sources;
+  const {
+    peers,
+    failedPeers,
+    closePeer,
+    announce,
+    refreshTracks,
+    reportScreen,
+  } = transport;
+  let disposed = false;
+  const publishStreams = (id: string, peer: Peer) => {
+    if (disposed) return;
+    const screen = peer.remoteScreen
+      ? peer.streams.get(peer.remoteScreen)
+      : undefined;
+    const voice = peer.remoteMic ? peer.streams.get(peer.remoteMic) : undefined;
+    events.onStreams(id, { screen, audio: voice });
+  };
+  const create = (id: string): Peer => {
+    const existing = peers.current.get(id);
+    if (existing && existing.pc.signalingState !== "closed") return existing;
+    const peer = createPeerState(selfId, id);
+    const pc = peer.pc;
+    peers.current.set(id, peer);
+    events.onStatus(id, "conectando");
+    const fail = () => {
+      if (pc.connectionState === "connected" || disposed) return;
+      failedPeers.current.add(id);
+      events.onStatus(id, "falha");
+      events.onError(NETWORK_ERROR);
+      closePeer(id);
+    };
+    peer.timer = setTimeout(fail, CONNECTION_TIMEOUT);
+    const bindChannel = createChannelBinder({
+      id,
+      peer,
+      peers,
+      roomRef,
+      announce,
+      isDisposed: () => disposed,
+      publishStreams,
+      onPlaybackApplied: events.onPlaybackApplied,
+    });
+    // One initial offer/data channel per pair. In particular, avoid SCTP rollback
+    // when a presenter already has tracks and a new guest offers data-only SDP.
+    if (selfId < id) bindChannel(pc.createDataChannel("media-state"));
+    pc.ondatachannel = (event) => bindChannel(event.channel);
+    bindPeerEvents({
+      participantId: id,
+      peer,
+      socket,
+      isCurrent: () => peers.current.get(id) === peer,
+      enqueue,
+      onStreamsChanged: () => publishStreams(id, peer),
+      onConnected: () => {
+        events.onStatus(id, "conectado");
+        if (!failedPeers.current.size) events.onConnected();
+        announce();
+      },
+      onReconnecting: () => events.onStatus(id, "reconectando"),
+      onFailed: fail,
+    });
+    bindPeerSenders(
+      id,
+      peer,
+      { screenRef, screenWire, micRef, micWire },
+      enqueue,
+      () => !disposed && peers.current.get(id) === peer,
+      announce,
+    );
+    pc.onsignalingstatechange = () => {
+      if (pc.signalingState === "stable") peer.syncTracks();
+    };
+    refreshTracks();
+    return peer;
+  };
+  function isActivePeer(id: string, peer: Peer) {
+    return (
+      !disposed &&
+      peers.current.get(id) === peer &&
+      peer.pc.signalingState !== "closed"
+    );
+  }
+  function enqueue(id: string, peer: Peer, operation: () => Promise<void>) {
+    peer.operations = peer.operations
+      .then(async () => {
+        if (isActivePeer(id, peer)) await operation();
+      })
+      .catch((cause: unknown) => {
+        if (!isActivePeer(id, peer)) return;
+        console.warn("[entre:media]", {
+          phase: "negotiation",
+          name: cause instanceof Error ? cause.name : "Error",
+          state: peer.pc.signalingState,
+        });
+        failedPeers.current.add(id);
+        events.onStatus(id, "falha");
+        events.onError(NEGOTIATION_ERROR);
+        closePeer(id);
+      });
+  }
+  const onSignal = createSignalHandler({
+    socket,
+    selfId,
+    roomRef,
+    peers,
+    failedPeers,
+    isDisposed: () => disposed,
+    closePeer,
+    create,
+    enqueue,
+  });
+  const disconnect = (reason: string) => {
+    epoch.current++;
+    failedPeers.current.clear();
+    // Function expiry rotates signaling; an active capture must survive it.
+    if (
+      !["transport close", "transport error", "ping timeout"].includes(reason)
+    ) {
+      stopScreen();
+      stopMic();
+    }
+    for (const id of [...peers.current.keys()]) {
+      closePeer(id);
+      events.onStatus(id, "reconectando");
+    }
+  };
+  const unsubscribeSignals = subscribeMediaSignals(socket, onSignal);
+  socket.on("disconnect", disconnect);
+  const stopMetrics = startMediaMetrics({
+    reportScreen,
+    screenRef,
+    peers,
+    isDisposed: () => disposed,
+    onMetrics: events.onMetrics,
+  });
+  function dispose() {
+    disposed = true;
+    epoch.current++;
+    stopMetrics();
+    unsubscribeSignals();
+    socket.off("disconnect", disconnect);
+    stopScreen();
+    stopMic();
+    for (const id of [...peers.current.keys()]) closePeer(id);
+  }
+  return { connectPeer: create, dispose };
+}

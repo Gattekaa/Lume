@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Lume · Watch party experimental",
+  "version": "0.1.0",
+  "description": "Sincronização experimental de players HTML5 públicos do Internet Archive. Requer uma sala Lume aberta.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Lume · conectar player"
+  }
+}

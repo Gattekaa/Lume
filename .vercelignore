@@ -1,0 +1,12 @@
+node_modules
+.next
+work
+coverage
+tests
+.env
+.env.local
+.env.*.local
+*.log
+*.tsbuildinfo
+
+server/generated

@@ -1,0 +1,16 @@
+node_modules
+.next
+.env
+.env.local
+*.log
+coverage
+
+work/
+*.tsbuildinfo
+
+.vercel/
+.env.*.local
+
+server/generated/
+
+/server/generated/prisma

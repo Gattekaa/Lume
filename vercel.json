@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "fluid": true,
+  "buildCommand": "npm run db:migrate && npm run build",
+  "functions": { "api/realtime.ts": { "maxDuration": 300 } },
+  "rewrites": [
+    {
+      "source": "/api/realtime/socket.io/:path*",
+      "destination": "/api/realtime"
+    }
+  ],
+  "crons": [{ "path": "/api/cleanup", "schedule": "0 4 * * *" }]
+}

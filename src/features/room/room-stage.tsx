@@ -1,0 +1,104 @@
+import {
+  ChatNotifications,
+  useChatNotifications,
+} from "@/components/chat-notifications";
+import { MediaVideo } from "@/components/media-video";
+import {
+  PlayerControls,
+  type PlayerActions,
+} from "@/components/player-controls";
+import { button } from "@/components/ui";
+import {
+  canStartPresentation,
+  getPresentationLabel,
+  getPresentationPlaceholder,
+  type PresentationState,
+} from "./presentation-model";
+import { ArrowUpRight, MonitorArrowUp } from "@phosphor-icons/react";
+type Props = {
+  expanded: boolean;
+  stream: MediaStream | null | undefined;
+  presentation: PresentationState;
+  present: () => void;
+  connectionFailed: boolean;
+  onRetryMedia: () => void;
+  playerControls: PlayerActions;
+  chatVisible: boolean;
+  previews: ReturnType<typeof useChatNotifications>["previews"];
+};
+export function RoomStage({
+  expanded,
+  stream,
+  presentation,
+  present,
+  connectionFailed,
+  onRetryMedia,
+  playerControls,
+  chatVisible,
+  previews,
+}: Props) {
+  const {
+    presenter,
+    isSelfPresenting,
+    hasRequested,
+    isBusy,
+    isConnected,
+    supportsCapture,
+  } = presentation;
+  const placeholder = getPresentationPlaceholder(presentation);
+  const label = getPresentationLabel(presentation);
+  return (
+    <section
+      aria-label="Palco principal"
+      className={`relative flex min-w-0 flex-1 items-center justify-center overflow-hidden bg-[#0c0e10] min-h-0 ${expanded ? "" : "rounded-md border border-line"}`}
+    >
+      {stream ? (
+        <MediaVideo
+          stream={stream}
+          local={isSelfPresenting}
+          controls={playerControls}
+        />
+      ) : (
+        <div className="max-h-full max-w-sm overflow-y-auto px-5 py-16 text-center">
+          <MonitorArrowUp
+            size={34}
+            weight="light"
+            className="mx-auto mb-5 text-muted"
+          />
+          <h2 className="text-xl font-medium tracking-[-.025em]">
+            {placeholder.title}
+          </h2>
+          <p className="mt-3 text-sm leading-6 text-muted">
+            {placeholder.description}
+          </p>
+          {isConnected && !supportsCapture && (
+            <p className="mt-5 text-sm leading-6 text-[#e1c9a4]">
+              Este navegador não permite compartilhar tela. Você pode acompanhar
+              o palco, usar o chat e a sincronização pela extensão.
+            </p>
+          )}
+          {canStartPresentation(presentation) && (
+            <button
+              disabled={isBusy || (hasRequested && !isSelfPresenting)}
+              className={`${button} mt-6`}
+              onClick={present}
+            >
+              {label}
+              {!isBusy && !hasRequested && <ArrowUpRight size={16} />}
+            </button>
+          )}
+          {presenter && !isSelfPresenting && connectionFailed && (
+            <button
+              className="mt-5 min-h-11 text-sm text-accent underline underline-offset-4"
+              onClick={onRetryMedia}
+            >
+              Tentar conectar mídia novamente
+            </button>
+          )}
+        </div>
+      )}
+      {!stream && <PlayerControls actions={playerControls} />}
+      {!chatVisible && isConnected && <ChatNotifications previews={previews} />}
+    </section>
+  );
+}

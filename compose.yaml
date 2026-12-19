@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: entre
+      POSTGRES_PASSWORD: entre_local_only
+      POSTGRES_DB: entre
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - entre-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U entre"]
+      interval: 5s
+      retries: 10
+volumes:
+  entre-data:

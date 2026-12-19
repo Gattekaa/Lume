@@ -118,7 +118,7 @@ try {
   await mobile
     .getByRole("button", { name: /^(Tela cheia|Expandir palco)$/ })
     .click();
-  await expect(mobile.locator(".room-surface")).toHaveAttribute(
+  await expect(mobile.locator("[data-room-surface]")).toHaveAttribute(
     "data-rotated",
     "true",
   );

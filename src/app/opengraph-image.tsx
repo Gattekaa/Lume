@@ -9,46 +9,18 @@ export const contentType = "image/png";
 export default function OpenGraphImage() {
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          background: "#101315",
-          color: "#e8ecee",
-          padding: "56px 64px 44px",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <BrandMark style={{ width: 52, height: 39, color: "#b1cbb8" }} />
-          <div style={{ display: "flex", fontSize: 44, letterSpacing: -2 }}>
-            Lume<span style={{ color: "#b1cbb8" }}>.</span>
+      <div tw="flex h-full w-full flex-col justify-between bg-[#101315] px-16 pt-14 pb-11 text-[#e8ecee]">
+        <div tw="flex items-center">
+          <BrandMark width={52} height={39} color="#b1cbb8" />
+          <div tw="ml-[18px] flex text-[44px] tracking-[-2px]">
+            Lume<span tw="text-[#b1cbb8]">.</span>
           </div>
         </div>
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            fontSize: 104,
-            letterSpacing: -5,
-            lineHeight: 1.05,
-          }}
-        >
+        <div tw="flex flex-col text-[104px] tracking-[-5px] leading-[1.05]">
           <span>Uma sala.</span>
-          <span style={{ color: "#b1cbb8" }}>Só vocês.</span>
+          <span tw="text-[#b1cbb8]">Só vocês.</span>
         </div>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            borderTop: "1px solid #30383c",
-            paddingTop: 28,
-            fontSize: 24,
-            color: "#a2acb3",
-          }}
-        >
+        <div tw="flex justify-between border-t border-[#30383c] pt-7 text-[24px] text-[#a2acb3]">
           <span>Tela, voz e chat. Sem cadastro.</span>
           <span>{new URL(site.url).host}</span>
         </div>

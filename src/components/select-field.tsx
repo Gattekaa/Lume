@@ -98,7 +98,7 @@ export function SelectField({
             sideOffset={6}
             collisionPadding={12}
             collisionBoundary={portalContainer}
-            className="z-50 max-h-[min(20rem,var(--radix-select-content-available-height))] w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-md border border-line bg-panel p-1 shadow-xl shadow-canvas/60"
+            className="group-data-[rotated=true]/room:w-[296px] group-data-[rotated=true]/room:max-h-[calc(100dvw-24px)] z-50 max-h-[min(20rem,var(--radix-select-content-available-height))] w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-md border border-line bg-panel p-1 shadow-xl shadow-canvas/60"
           >
             <Select.ScrollUpButton className="flex h-7 items-center justify-center text-muted">
               <CaretUp size={15} />

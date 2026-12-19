@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
 import { BrandMark } from "./brand-mark";
 import { Logo } from "./ui";
-import styles from "./room-entry-state.module.css";
 
 type Props = { intent: "create" | "join" };
 
@@ -19,9 +18,9 @@ export function RoomEntryState({ intent }: Props) {
         className="flex flex-1 items-center justify-center px-6 pb-20 pt-10 sm:pb-28"
       >
         <section className="w-full max-w-md" aria-labelledby="entry-title">
-          <div className={styles.artwork} aria-hidden="true">
-            <div className={styles.backplate} />
-            <div className={styles.frame}>
+          <div className="relative mb-8 h-26 w-28" aria-hidden="true">
+            <div className="absolute bottom-4 left-0 right-4 top-1 rounded-[.875rem] border border-line opacity-45" />
+            <div className="absolute bottom-1 left-3 right-1 top-3.5 grid place-items-center rounded-[.875rem] border border-line bg-surface shadow-[0_12px_24px_rgb(0_0_0/0.12)]">
               <BrandMark className="h-12 w-16 text-accent" />
             </div>
           </div>
@@ -33,10 +32,13 @@ export function RoomEntryState({ intent }: Props) {
               >
                 {joining ? "Entrando na sala" : "Criando sua sala"}
               </h1>
-              <span className={styles.activity} aria-hidden="true">
-                <span />
-                <span />
-                <span />
+              <span
+                aria-hidden="true"
+                className="inline-flex h-4 shrink-0 items-center gap-[.1875rem] text-accent [&>span]:w-[.1875rem] [&>span]:rounded-[1px] [&>span]:bg-current [&>span]:animate-entry-signal motion-reduce:[&>span]:animate-none"
+              >
+                <span className="h-2" />
+                <span className="h-3.5 [animation-delay:150ms]" />
+                <span className="h-2.5 [animation-delay:300ms]" />
               </span>
             </div>
             <p className="mt-4 max-w-xs text-pretty text-sm leading-7 text-muted sm:text-[15px]">

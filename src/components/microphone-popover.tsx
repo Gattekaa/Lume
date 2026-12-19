@@ -1,4 +1,5 @@
 "use client";
+import { playerPopoverStyles } from "./player-portal-styles";
 import { usePlayerPortal } from "./player-portal";
 import { useId, useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
@@ -82,7 +83,7 @@ export function MicrophonePopover({
             event.preventDefault();
             toggle.current?.focus();
           }}
-          className="z-50 w-80 max-w-[calc(100vw-24px)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto rounded-xl border border-[#39423f] bg-panel text-fg shadow-2xl shadow-black/60 focus:outline-none"
+          className={playerPopoverStyles}
         >
           <div className="flex items-start gap-3 border-b border-line bg-gradient-to-br from-accent/10 to-transparent p-4">
             <span

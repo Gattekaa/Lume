@@ -66,8 +66,7 @@ export function ChatNotifications({ previews }: { previews: Preview[] }) {
         <div
           key={message.id}
           data-chat-preview
-          className="chat-preview shrink-0 rounded-lg border border-white/10 bg-black/85 px-3 py-2.5 text-xs leading-5 text-fg shadow-lg shadow-black/25 backdrop-blur-md"
-          style={{ animationDuration: `${lifetime}ms` }}
+          className="animate-chat-preview motion-reduce:animate-none shrink-0 rounded-lg border border-white/10 bg-black/85 px-3 py-2.5 text-xs leading-5 text-fg shadow-lg shadow-black/25 backdrop-blur-md"
         >
           <span className="mr-1.5 font-medium text-accent">
             {message.name}:

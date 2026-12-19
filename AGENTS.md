@@ -15,3 +15,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Estilos
+
+Use utilitários e variantes do Tailwind nos componentes. Compartilhe conjuntos de classes estáticas quando necessário. Não crie CSS Modules nem folhas de estilo para componentes ou layouts.
+
+`src/app/globals.css` contém somente a entrada do Tailwind, os tokens de `@theme` e as animações usadas por utilitários `animate-*`. O CSS do popup da extensão é gerado pelo Tailwind; altere suas classes em `extension/popup.html`, sem editar o artefato gerado.

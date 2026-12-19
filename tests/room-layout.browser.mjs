@@ -224,13 +224,13 @@ try {
   await mobile
     .getByRole("button", { name: "Expandir palco", exact: true })
     .click();
-  await expect(mobile.locator(".room-surface")).toHaveAttribute(
+  await expect(mobile.locator("[data-room-surface]")).toHaveAttribute(
     "data-rotated",
     "true",
   );
   assert.deepEqual(
     await mobile
-      .locator(".room-surface")
+      .locator("[data-room-surface]")
       .evaluate((e) => ({ w: e.clientWidth, h: e.clientHeight })),
     { w: 844, h: 390 },
   );
@@ -289,7 +289,7 @@ try {
     path: "work/screenshots/iphone-landscape-overlay.png",
   });
   await mobile.setViewportSize({ width: 844, height: 390 });
-  await expect(mobile.locator(".room-surface")).toHaveAttribute(
+  await expect(mobile.locator("[data-room-surface]")).toHaveAttribute(
     "data-rotated",
     "false",
   );

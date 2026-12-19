@@ -1,4 +1,5 @@
 "use client";
+import { playerPopoverStyles } from "./player-portal-styles";
 import { usePlayerPortal } from "./player-portal";
 import { useId, useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
@@ -67,7 +68,7 @@ export function PlayerSettingsPopover({
               ?.querySelector<HTMLButtonElement>("[role=combobox]")
               ?.focus();
           }}
-          className="z-50 max-h-[var(--radix-popover-content-available-height)] w-80 max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border border-[#39423f] bg-panel text-fg shadow-2xl shadow-black/60 focus:outline-none"
+          className={playerPopoverStyles}
         >
           <div className="flex items-start gap-3 border-b border-line bg-gradient-to-br from-accent/10 to-transparent p-3 sm:p-4">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas/60 text-accent">

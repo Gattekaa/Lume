@@ -61,14 +61,6 @@ export function useRoomFullscreen<T extends HTMLElement>(
       document.removeEventListener("keydown", escape);
     };
   }, [target, release]);
-  useEffect(() => {
-    if (!fallback) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, [fallback]);
   const toggle = useCallback(async () => {
     setError("");
     if (document.fullscreenElement === target.current) {

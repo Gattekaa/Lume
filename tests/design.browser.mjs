@@ -152,7 +152,7 @@ try {
   const popup = await popupContext.newPage();
   const html = (await fs.readFile("extension/popup.html", "utf8"))
     .replace(
-      '<link rel="stylesheet" href="popup.css">',
+      /<link\s+rel="stylesheet"\s+href="popup\.css"\s*\/?>/,
       "<style>" +
         (await fs.readFile("extension/popup.css", "utf8")) +
         "</style>",

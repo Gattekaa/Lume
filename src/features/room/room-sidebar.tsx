@@ -33,7 +33,7 @@ export function RoomSidebar({
       aria-label="Chat e participantes"
       aria-hidden={!visible}
       data-overlay={expanded}
-      className={`room-sidebar ${visible ? "flex" : "hidden"} min-h-0 min-w-0 flex-col ${expanded ? "pointer-events-none" : "border-l border-line bg-surface"}`}
+      className={`absolute z-20 min-h-0 min-w-0 flex-col overflow-hidden ${visible ? "flex" : "hidden"} ${expanded ? "pointer-events-none bottom-[76px] right-4 w-[min(320px,42%)] max-h-[min(48%,360px)] @max-[600px]/room:right-2.5 @max-[600px]/room:w-[min(300px,80%)]" : "inset-y-0 right-0 w-[min(320px,90%)] border-l border-line bg-surface @5xl/room:static @5xl/room:w-auto"}`}
     >
       {settingsVisible && !expanded ? (
         <RoomSettings {...settings} />

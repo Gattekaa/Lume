@@ -1,6 +1,7 @@
 "use client";
 
 import { ExtensionBridge } from "@/components/extension-bridge";
+import { playerSurfaceStyles } from "@/components/player-portal-styles";
 import { PlayerPortalContext } from "@/components/player-portal";
 import { StatusPage } from "@/components/status-page";
 import { RemoteAudio } from "@/features/room/remote-audio";
@@ -32,12 +33,13 @@ export function RoomClient({ id }: { id: string }) {
       >
         <div
           ref={layout.setPortal}
-          className="room-surface"
+          data-room-surface
+          className={playerSurfaceStyles}
           data-rotated={layout.rotated}
         >
           <PlayerPortalContext.Provider value={layout.portal ?? undefined}>
             <div
-              className="room-layout"
+              className={`grid h-full min-h-0 grid-cols-[minmax(0,1fr)] ${room.sidebar.visible && !layout.expanded ? "@5xl/room:grid-cols-[minmax(0,1fr)_320px]" : ""}`}
               data-chat={room.sidebar.visible}
               data-expanded={layout.expanded}
             >

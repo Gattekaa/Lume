@@ -116,7 +116,20 @@ export function PlayerControls({
       ref={bar}
       role="toolbar"
       aria-label="Controles do player"
-      className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex min-w-0 flex-wrap items-center gap-1 max-[420px]:[&_button]:size-9 max-[380px]:gap-0.5 max-[380px]:[&_button]:size-8 bg-gradient-to-t from-black/90 via-black/65 to-transparent px-2 pb-2 pt-8 text-white transition-opacity sm:gap-2 sm:px-4 sm:pb-3 ${visible ? "opacity-100 [&>*]:pointer-events-auto" : "opacity-0 [&>*]:pointer-events-none focus-within:opacity-100 focus-within:[&>*]:pointer-events-auto"} motion-reduce:transition-none`}
+      className={[
+        "pointer-events-none absolute inset-x-0 bottom-0 z-10 flex min-w-0 flex-wrap items-center gap-1",
+        "max-[420px]:[&_button]:size-9 max-[380px]:gap-0.5 max-[380px]:[&_button]:size-8",
+        "bg-gradient-to-t from-black/90 via-black/65 to-transparent pt-8 text-white sm:gap-2",
+        "pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))]",
+        "pb-[max(8px,env(safe-area-inset-bottom))]",
+        "group-data-[rotated=true]/room:pl-[max(8px,env(safe-area-inset-top))]",
+        "group-data-[rotated=true]/room:pr-[max(8px,env(safe-area-inset-bottom))]",
+        "group-data-[rotated=true]/room:pb-[max(8px,env(safe-area-inset-left))]",
+        "transition-opacity motion-reduce:transition-none",
+        visible
+          ? "opacity-100 [&>*]:pointer-events-auto"
+          : "opacity-0 [&>*]:pointer-events-none focus-within:opacity-100 focus-within:[&>*]:pointer-events-auto",
+      ].join(" ")}
     >
       {children}
       {onVolume && (

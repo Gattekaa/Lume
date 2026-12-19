@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { documentStyles } from "@/components/document-styles";
 import { StatusPage } from "@/components/status-page";
 import "./globals.css";
 
@@ -17,15 +18,8 @@ export default function GlobalError({
     );
   }, [error]);
   return (
-    <html lang="pt-BR" style={{ colorScheme: "dark" }}>
-      <body
-        style={{
-          margin: 0,
-          fontFamily: "Arial, sans-serif",
-          background: "#111315",
-          color: "#edf0f2",
-        }}
-      >
+    <html lang="pt-BR" className={documentStyles.root}>
+      <body className={documentStyles.body}>
         <StatusPage
           code="Algo deu errado"
           title="O Lume não carregou."

@@ -175,6 +175,8 @@ try {
   await guest.screenshot({
     path: "work/screenshots/fullscreen-overlay-chat.png",
   });
+  // Network delivery can outlast the fullscreen controls' idle timer.
+  await guest.getByRole("region", { name: "Palco principal" }).hover();
   await guest
     .getByRole("button", { name: "Sair da tela cheia", exact: true })
     .click();

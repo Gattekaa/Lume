@@ -19,6 +19,7 @@ const browser = await chromium.launch({
 });
 const contexts = [];
 const errors = [];
+const signalingBlocked = new Set();
 async function post(path, body) {
   const response = await fetch(backend + path, {
     method: "POST",
@@ -97,6 +98,11 @@ async function enter(join, invite) {
     { join, invite },
   );
   const page = await context.newPage();
+  await page.routeWebSocket(/\/socket\.io/, (route) => {
+    if (signalingBlocked.has(page))
+      void route.close({ code: 1013, reason: "Signaling outage fixture" });
+    else route.connectToServer();
+  });
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${origin}/room/${join.roomId}`);
   await page.getByRole("button", { name: "Mostrar chat", exact: true }).click();
@@ -204,12 +210,50 @@ try {
       .filter((t) => t.kind === "audio" && t.readyState === "live")
       .map((t) => t.id),
   );
+  async function startContinuityMonitor() {
+    await guestPage.evaluate(() => {
+      const video = document.querySelector("video");
+      const stream = video.srcObject;
+      const peers = [...window.__mediaPeers];
+      let previousFrames = video.getVideoPlaybackQuality().totalVideoFrames;
+      let lastFrameAt = performance.now();
+      window.__continuity = { interruptions: [], samples: 0, maxFrameGap: 0 };
+      window.__continuityTimer = setInterval(() => {
+        const result = window.__continuity;
+        result.samples++;
+        if (
+          document.querySelector("video") !== video ||
+          video.srcObject !== stream
+        )
+          result.interruptions.push("player or stream replaced");
+        if (video.paused || !stream.active)
+          result.interruptions.push("playback stopped");
+        if (peers.some((peer) => peer.connectionState !== "connected"))
+          result.interruptions.push("peer disconnected");
+        const frames = video.getVideoPlaybackQuality().totalVideoFrames;
+        const now = performance.now();
+        result.maxFrameGap = Math.max(result.maxFrameGap, now - lastFrameAt);
+        if (frames > previousFrames) lastFrameAt = now;
+        previousFrames = frames;
+      }, 100);
+    });
+  }
   for (const affected of [hostPage, guestPage]) {
+    const counts = await Promise.all(
+      [hostPage, guestPage].map((page) =>
+        page.evaluate(() => window.__mediaPeers.length),
+      ),
+    );
+    await startContinuityMonitor();
+    signalingBlocked.add(affected);
     const oldCount = await affected.evaluate(() => {
       const count = window.__signalingSockets.length;
       window.__signalingSockets.at(-1).close(4000, "Function rotation fixture");
       return count;
     });
+    // Keep signaling unavailable while checking actual decoded video frames.
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    signalingBlocked.delete(affected);
     await affected.waitForFunction(
       (count) =>
         window.__signalingSockets.length > count &&
@@ -218,37 +262,53 @@ try {
       { timeout: 20000 },
     );
     await affected.getByText("Conectado", { exact: true }).waitFor();
-    await guestPage.waitForFunction(
-      () =>
-        [...document.querySelectorAll("video")].some(
-          (v) =>
-            v.srcObject
-              ?.getVideoTracks()
-              .some((t) => t.readyState === "live") && v.videoWidth > 0,
-        ),
-      null,
-      { timeout: 20000 },
+    const continuity = await guestPage.evaluate(() => {
+      clearInterval(window.__continuityTimer);
+      return window.__continuity;
+    });
+    assert.deepEqual(
+      continuity.interruptions, [], "video must play throughout rotation",
     );
-    await Promise.all([waitConnected(hostPage), waitConnected(guestPage)]);
+    assert(continuity.samples >= 30, "monitor covers the signaling outage");
+    assert(continuity.maxFrameGap < 1500, JSON.stringify(continuity));
+    for (const [index, page] of [hostPage, guestPage].entries()) {
+      assert.equal(
+        await page.evaluate(() => window.__mediaPeers.length), counts[index],
+        "signaling rotation must keep the same native peer connections",
+      );
+    }
     assert.deepEqual(
       await hostPage.evaluate(() =>
         window.__localTracks.filter((t) => t.kind === "video").map((t) => t.id),
-      ),
-      captures,
-      "transport reconnect must not recapture",
+      ), captures, "transport reconnect must not recapture",
     );
     assert.deepEqual(
       await guestPage.evaluate(() =>
         window.__localTracks
           .filter((t) => t.kind === "audio" && t.readyState === "live")
           .map((t) => t.id),
-      ),
-      microphones,
-      "transport reconnect must preserve microphone",
+      ), microphones, "transport reconnect must preserve microphone",
     );
+    const text = "Chat após rotação " + counts.join("-") + Date.now();
+    await affected.getByLabel("Mensagem", { exact: true }).fill(text);
+    await affected
+      .getByRole("button", { name: "Enviar mensagem", exact: true }).click();
+    const other = affected === hostPage ? guestPage : hostPage;
+    await expect(other.getByRole("log")).toContainText(text);
   }
   console.log(
-    "PASS: signaling transport rotations recover video/voice without a new capture or permission",
+    "PASS: host/viewer socket rotations preserve peers, player, stream and decoded frames; chat resumes",
+  );
+
+  await guestPage.reload();
+  await waitConnected(guestPage);
+  await guestPage.waitForFunction(() => {
+    const video = document.querySelector("video");
+    return video?.videoWidth > 0 &&
+      video.getVideoPlaybackQuality().totalVideoFrames > 5;
+  });
+  console.log(
+    "PASS: a full page reload replaces the remote media generation and restores video",
   );
   await hostPage
     .getByRole("button", { name: "Parar tela", exact: true })

@@ -56,6 +56,21 @@ export function createSignalHandler({
       )
     )
       return;
+    const existing = peers.current.get(signal.from);
+    const introduction =
+      !!signal.connectionId &&
+      !signal.replyTo &&
+      !signal.description &&
+      !signal.candidate &&
+      !signal.restart;
+    if (introduction) failedPeers.current.delete(signal.from);
+    if (
+      introduction &&
+      existing?.remoteGeneration &&
+      existing.remoteGeneration !== signal.connectionId
+    ) {
+      closePeer(signal.from);
+    }
     if (signal.restart) {
       failedPeers.current.delete(signal.from);
       closePeer(signal.from);

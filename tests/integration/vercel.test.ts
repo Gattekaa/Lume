@@ -148,6 +148,18 @@ test("Vercel-shaped endpoint shares authority, chat, SDP and watch across instan
     const update = await host.timeout(3000).emitWithAck("watch:update", watch);
     assert.equal(update.ok, true);
     // Function shutdown closes the transport, not an explicit room leave.
+    host.io.engine.close();
+    await eventually(
+      () => states.get(viewer)?.participants.some(
+        (participant) =>
+          participant.id === owner.participantId && !participant.online,
+      ) === true,
+    );
+    assert.equal(
+      states.get(viewer)?.presenterId,
+      owner.participantId,
+      "signaling disconnect preserves the presentation grant during the reconnect grace period",
+    );
     await first.close();
     const resumed = await req(b, "/rooms/" + owner.roomId + "/resume", {
       token: owner.token,

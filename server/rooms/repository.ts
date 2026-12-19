@@ -115,7 +115,8 @@ export function createRoomRepository(db: ReturnType<typeof createDatabase>) {
       })),
       messages: messages.reverse().map(messageDto),
       presenterId:
-        data.presenterId && online.has(data.presenterId)
+        data.presenterId &&
+        participants.some((participant) => participant.id === data.presenterId)
           ? data.presenterId
           : null,
       requests: data.requests.filter((id) => online.has(id)),

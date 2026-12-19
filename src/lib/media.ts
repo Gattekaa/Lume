@@ -274,6 +274,9 @@ export function useMedia({ socket, room, roomSnapshot, selfId }: MediaProps) {
       typeof RTCPeerConnection === "undefined"
     )
       return;
+    const members = new Set(
+      snapshot.participants.map((participant) => participant.id),
+    );
     const ids = new Set(
       snapshot.participants
         .filter((p) => p.online && p.id !== selfId)
@@ -282,7 +285,7 @@ export function useMedia({ socket, room, roomSnapshot, selfId }: MediaProps) {
     for (const id of failedPeers.current)
       if (!ids.has(id)) failedPeers.current.delete(id);
     for (const id of [...peers.current.keys()])
-      if (!ids.has(id)) {
+      if (!members.has(id)) {
         closePeer(id);
         setConnections((previous) => {
           const next = { ...previous };
@@ -293,8 +296,8 @@ export function useMedia({ socket, room, roomSnapshot, selfId }: MediaProps) {
     for (const id of ids)
       if (!peers.current.has(id) && !failedPeers.current.has(id))
         createRef.current(id);
-    // Snapshots after room:join also rebuild peers following a signaling reconnect.
-    // Existing peers and failed peers stay untouched by chat-driven snapshots.
+    // Offline signaling presence does not end an established media connection.
+    // Removal/expiry still closes it; online members can start missing peers.
   }, [memberKey, socket, room, closePeer]);
 
   useEffect(() => {

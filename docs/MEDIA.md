@@ -10,7 +10,7 @@ Microfone inicia desligado. `toggleMic(deviceId?)` solicita consentimento no ges
 
 Uma tentativa tem limite de 20 segundos. Perda de conexão aguarda 2,5 segundos e tenta ICE restart uma vez, com novo limite. Falha exige ação de tentar novamente. O chat e o protocolo de sincronização usam Socket.IO e continuam independentes. Não existe garantia de conexão em redes corporativas, NAT restritivo ou firewalls; trocar STUN não resolve isso de forma garantida. TURN poderá ser adicionado futuramente na configuração centralizada, com credenciais temporárias e autorização própria.
 
-Parar pelo navegador, revogar a apresentação, sair, perder conexão de sinalização ou desmontar a sala libera tracks e conexões. A reconexão de sinalização não reativa o microfone ou captura automaticamente.
+Parar pelo navegador, revogar a apresentação, sair ou desmontar a sala libera tracks e conexões. Perder temporariamente a sinalização preserva a mídia já estabelecida; a reconexão não abre dispositivos ou inicia uma captura nova.
 
 ## Validação necessária em dispositivos reais
 
@@ -99,7 +99,7 @@ Referências: [opções getDisplayMedia](https://developer.mozilla.org/en-US/doc
 
 ## Recuperação da conexão
 
-Perdas transitórias do transporte de sinalização fecham os peers antigos e descartam sinais da geração anterior, mas preservam as tracks locais de captura/microfone. A nova associação à sala recupera a permissão do banco e reconstrói os peers sem abrir outro seletor. Uma desconexão explícita pelo servidor (remoção/encerramento) e o unmount continuam liberando os dispositivos. A regressão de mídia fecha os WebSockets de anfitrião e convidado separadamente e confere recuperação e identidade das tracks.
+Perdas transitórias do transporte de sinalização preservam peers conectados, data channels, tracks e o mesmo elemento de vídeo. A presença offline não remove um peer enquanto o participante mantém acesso válido. A permissão de apresentação permanece durante o prazo de reconexão, mas revogação, remoção e expiração continuam sendo decididas pelo servidor. Negociações incompletas podem ser refeitas ao reconectar; recarregar a página anuncia uma nova geração de mídia. Uma desconexão explícita pelo servidor (remoção/encerramento) e o unmount continuam liberando os dispositivos. A regressão de mídia bloqueia a sinalização de anfitrião e convidado separadamente, verifica quadros decodificados durante a queda e confere a identidade do player, streams e peers, além do retorno do chat.
 
 ## Contratos de transporte
 

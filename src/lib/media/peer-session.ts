@@ -101,6 +101,7 @@ export function createPeerSession({
     reportScreen,
   } = transport;
   let disposed = false;
+  let reconnecting = false;
   const publishStreams = (id: string, peer: Peer) => {
     if (disposed) return;
     const screen = peer.remoteScreen
@@ -204,22 +205,45 @@ export function createPeerSession({
     enqueue,
   });
   const disconnect = (reason: string) => {
-    epoch.current++;
+    const temporary = [
+      "transport close",
+      "transport error",
+      "ping timeout",
+    ].includes(reason);
+    reconnecting = temporary;
     failedPeers.current.clear();
-    // Function expiry rotates signaling; an active capture must survive it.
-    if (
-      !["transport close", "transport error", "ping timeout"].includes(reason)
-    ) {
+    if (!temporary) {
+      epoch.current++;
       stopScreen();
       stopMic();
     }
-    for (const id of [...peers.current.keys()]) {
+    for (const [id, peer] of peers.current) {
+      // Signaling is independent of RTP: keep established video, voice and data
+      // channels running while the socket rotates. Retry unfinished handshakes.
+      if (temporary && peer.pc.connectionState === "connected") continue;
       closePeer(id);
       events.onStatus(id, "reconectando");
     }
   };
+  const resume = (state: RoomState) => {
+    if (
+      !reconnecting ||
+      !state.participants.some((p) => p.id === selfId && p.online)
+    )
+      return;
+    reconnecting = false;
+    failedPeers.current.clear();
+    socket.emit("media:status", {
+      mic: !!micRef.current
+        ?.getAudioTracks()
+        .some((track) => track.readyState === "live"),
+      speaking: false,
+    });
+    announce();
+  };
   const unsubscribeSignals = subscribeMediaSignals(socket, onSignal);
   socket.on("disconnect", disconnect);
+  socket.on("room:state", resume);
   const stopMetrics = startMediaMetrics({
     reportScreen,
     screenRef,
@@ -233,9 +257,20 @@ export function createPeerSession({
     stopMetrics();
     unsubscribeSignals();
     socket.off("disconnect", disconnect);
+    socket.off("room:state", resume);
     stopScreen();
     stopMic();
     for (const id of [...peers.current.keys()]) closePeer(id);
   }
-  return { connectPeer: create, dispose };
+  function connectPeer(id: string) {
+    const existing = peers.current.get(id);
+    const peer = create(id);
+    if (peer !== existing) {
+      // A reloaded page has a new media generation; a socket rotation does not.
+      // Introduce it even when this side is waiting for the initial SDP offer.
+      socket.emit("rtc:signal", { to: id, connectionId: peer.generation });
+    }
+    return peer;
+  }
+  return { connectPeer, dispose };
 }

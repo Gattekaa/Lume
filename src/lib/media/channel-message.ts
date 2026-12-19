@@ -7,6 +7,7 @@ const MAX_CHANNEL_MESSAGE_LENGTH = 1000;
 const MAX_PREFERENCE_VERSION = 1_000_000_000;
 
 export type ChannelMessage =
+  | { type: "media-ready" }
   | { type: "media"; screen: string | null; mic: string | null }
   | {
       type: "playback-preferences";
@@ -44,6 +45,7 @@ export function readChannelMessage(payload: unknown): ChannelMessage | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const message = value as Record<string, unknown>;
 
+  if (message.type === "media-ready") return { type: "media-ready" };
   if (message.type === "media") {
     return {
       type: "media",

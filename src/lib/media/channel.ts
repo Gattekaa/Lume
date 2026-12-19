@@ -57,6 +57,9 @@ export function createChannelBinder(options: Options) {
     const message = readChannelMessage(event.data);
     if (!message) return;
     switch (message.type) {
+      case "media-ready":
+        announce();
+        return;
       case "playback-preferences":
         applyRequestedPreferences(peer, message);
         return;
@@ -71,7 +74,14 @@ export function createChannelBinder(options: Options) {
   }
   return (channel: RTCDataChannel) => {
     peer.channel = channel;
-    channel.onopen = announce;
+    const ready = () => {
+      announce();
+      // Ask for current stream IDs after this side has installed its listener.
+      // This also covers a received channel that is already open when bound.
+      channel.send(JSON.stringify({ type: "media-ready" }));
+    };
+    channel.onopen = ready;
     channel.onmessage = receiveMessage;
+    if (channel.readyState === "open") ready();
   };
 }

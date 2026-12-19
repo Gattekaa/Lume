@@ -1,3 +1,4 @@
+import { databaseConnectionString } from "../connection-string.js";
 import { createAdapter } from "@socket.io/postgres-adapter";
 import { createServer } from "node:http";
 import { REALTIME_PATH } from "../../shared/endpoints.js";
@@ -27,7 +28,9 @@ export async function createRealtimeServer(options: {
   maintenanceInterval?: number;
 }) {
   const broker = new Pool({
-    connectionString: options.brokerDatabaseUrl ?? options.databaseUrl,
+    connectionString: databaseConnectionString(
+      options.brokerDatabaseUrl ?? options.databaseUrl,
+    ),
     max: 2,
     connectionTimeoutMillis: 10000,
   });
@@ -86,6 +89,9 @@ export async function createRealtimeServer(options: {
   function background(task: Promise<unknown>) {
     tasks.add(task);
     void task.catch(report).finally(() => tasks.delete(task));
+  }
+  async function drain() {
+    while (tasks.size) await Promise.allSettled([...tasks]);
   }
 
   const rooms = createRoomRepository(db);
@@ -175,12 +181,13 @@ export async function createRealtimeServer(options: {
     io,
     db,
     cleanup,
+    drain,
     close: async () => {
       closing = true;
       clearInterval(timer);
       await closeMaintenance();
       await new Promise<void>((resolve) => io.close(() => resolve()));
-      while (tasks.size) await Promise.allSettled([...tasks]);
+      await drain();
       await db.$disconnect();
       await broker.end();
     },

@@ -7,6 +7,7 @@ import {
   type Transaction,
 } from "../database.js";
 import { roomPolicy } from "../policy.js";
+import { databasePolicy } from "../database-policy.js";
 import {
   capabilitySchema,
   fail,
@@ -17,7 +18,25 @@ import { activeRoom, messageDto, runtime, type Runtime } from "./runtime.js";
 
 export function createRoomRepository(db: ReturnType<typeof createDatabase>) {
   const transaction = <T>(operation: (client: Transaction) => Promise<T>) =>
-    db.$transaction(operation, { maxWait: 10000, timeout: 15000 });
+    db.$transaction(
+      async (client) => {
+        // Server-side limits still run if the JavaScript process is suspended.
+        // Transaction-local settings are safe with transaction-mode poolers.
+        await client.$queryRaw`
+          SELECT set_config('lock_timeout', ${String(databasePolicy.lockTimeoutMs)}, true),
+                 set_config('statement_timeout', ${String(databasePolicy.statementTimeoutMs)}, true),
+                 set_config(
+                   'idle_in_transaction_session_timeout',
+                   ${String(databasePolicy.idleTransactionTimeoutMs)}, true
+                 )
+        `;
+        return operation(client);
+      },
+      {
+        maxWait: databasePolicy.transactionWaitMs,
+        timeout: databasePolicy.transactionTimeoutMs,
+      },
+    );
 
   async function lockActiveRoom(client: Transaction, id: string) {
     const rows = await client.$queryRaw<{ id: string }[]>`

@@ -1,6 +1,10 @@
 import { createServer } from "node:http";
+import { getDeadline, waitUntil } from "@vercel/functions";
+import { databasePolicy } from "./database-policy.js";
 import { REALTIME_PATH } from "../shared/endpoints.js";
 import { createRealtimeServer } from "./realtime/server.js";
+
+export const realtimeDrainMarginMs = databasePolicy.transactionTimeoutMs + 5000;
 
 let pending: ReturnType<typeof createRealtimeServer> | undefined;
 
@@ -24,7 +28,13 @@ export function getRealtimeServer() {
 }
 
 /** Only Socket.IO upgrades reach this Function; HTTP APIs belong to Next. */
-export function createVercelRealtimeServer(load = getRealtimeServer) {
+export function createVercelRealtimeServer(
+  load = getRealtimeServer,
+  lifecycle: {
+    keepAlive?: (task: Promise<void>) => void;
+    deadline?: () => Date | undefined;
+  } = {},
+) {
   const server = createServer((_request, response) => {
     response.writeHead(404, { "Cache-Control": "no-store" });
     response.end();
@@ -45,8 +55,26 @@ export function createVercelRealtimeServer(load = getRealtimeServer) {
       return;
     }
     request.url = REALTIME_PATH + "/" + url.search;
-    void Promise.resolve()
-      .then(load)
+    const ready = Promise.resolve().then(load);
+    const finished = new Promise<void>((resolve) => {
+      const drain = () => {
+        // Disconnect handlers schedule their database work during socket close.
+        void ready
+          .then((realtime) => realtime.drain())
+          .catch(() => {})
+          .finally(resolve);
+      };
+      socket.once("close", drain);
+    });
+    (lifecycle.keepAlive ?? waitUntil)(finished);
+    const deadline = (lifecycle.deadline ?? getDeadline)();
+    if (deadline) {
+      const delay = Math.max(0, deadline.getTime() - Date.now() - realtimeDrainMarginMs);
+      const rotation = setTimeout(() => socket.destroy(), delay);
+      rotation.unref();
+      socket.once("close", () => clearTimeout(rotation));
+    }
+    void ready
       .then((realtime) => {
         if (!socket.destroyed)
           realtime.http.emit("upgrade", request, socket, head);

@@ -1,3 +1,4 @@
+import { databaseConnectionString } from "../connection-string.js";
 import { Client } from "pg";
 import { uuidSchema } from "../security.js";
 import { MAINTENANCE_CHANNEL } from "../rooms/events.js";
@@ -25,7 +26,7 @@ export async function listenForRoomMaintenance(options: {
 
   async function connect() {
     const connection = new Client({
-      connectionString: options.databaseUrl,
+      connectionString: databaseConnectionString(options.databaseUrl),
       connectionTimeoutMillis: 10000,
     });
     let lost = false;

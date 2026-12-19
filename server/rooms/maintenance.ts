@@ -1,15 +1,23 @@
 import type { createDatabase } from "../database.js";
+import type { Transaction } from "../database.js";
 import { roomPolicy } from "../policy.js";
 import type { RoomEvents } from "./events.js";
 import type { RoomRepository } from "./repository.js";
-import { after, expiredRoom, runtime } from "./runtime.js";
+import { activeRoom, after, expiredRoom, runtime } from "./runtime.js";
+
+async function lockForMaintenance(client: Transaction, id: string) {
+  const rows = await client.$queryRaw<{ id: string }[]>`
+    SELECT id FROM rooms WHERE id = ${id}::uuid FOR UPDATE SKIP LOCKED
+  `;
+  return rows.length > 0;
+}
 
 export function createRoomCleanup(
   db: ReturnType<typeof createDatabase>,
   events: RoomEvents,
   rooms: RoomRepository,
 ) {
-  const { transaction, lockActiveRoom, saveRuntime, getRoomState } = rooms;
+  const { transaction, saveRuntime, getRoomState } = rooms;
   let maintenance: Promise<void> | undefined;
   async function cleanup() {
     if (maintenance) return maintenance;
@@ -19,10 +27,14 @@ export function createRoomCleanup(
         select: { id: true },
       });
       for (const row of expired) {
-        const deleted = await db.room.deleteMany({
-          where: { id: row.id, ...expiredRoom() },
+        const deleted = await transaction(async (client) => {
+          if (!(await lockForMaintenance(client, row.id))) return false;
+          const result = await client.room.deleteMany({
+            where: { id: row.id, ...expiredRoom() },
+          });
+          return result.count > 0;
         });
-        if (deleted.count) {
+        if (deleted) {
           await events.removeRoom(row.id, "A sessão expirou.");
         }
       }
@@ -33,14 +45,11 @@ export function createRoomCleanup(
       });
       for (const { roomId: id } of stale) {
         const snapshot = await transaction(async (client) => {
-          if (
-            !(await client.room.findUnique({
-              where: { id },
-              select: { id: true },
-            }))
-          )
-            return;
-          const row = await lockActiveRoom(client, id);
+          if (!(await lockForMaintenance(client, id))) return;
+          const row = await client.room.findFirst({
+            where: { id, ...activeRoom() },
+          });
+          if (!row) return;
           const data = runtime(row);
           const lost = await client.participation.updateManyAndReturn({
             where: { roomId: id, connectedUntil: { lte: new Date() } },

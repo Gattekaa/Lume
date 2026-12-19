@@ -74,6 +74,7 @@ export async function createTestApp(
     io: realtime.io,
     db: services.db,
     cleanup: services.cleanup,
+    drain: realtime.drain,
     async close() {
       if (closed) return;
       closed = true;

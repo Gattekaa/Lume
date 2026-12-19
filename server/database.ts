@@ -1,4 +1,7 @@
+import { databaseConnectionString } from "./connection-string.js";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { attachDatabasePool } from "@vercel/functions";
+import { Pool } from "pg";
 import { Prisma, PrismaClient } from "./generated/prisma/client.js";
 
 export { Prisma };
@@ -10,15 +13,17 @@ export type {
   Room as StoredRoom,
 } from "./generated/prisma/client.js";
 
-/** Each backend/Function owns one Prisma client; Prisma owns its driver pool. */
+/** Prisma owns the pool lifetime; idle clients are released before suspension. */
 export function createDatabase(connectionString: string) {
   if (!connectionString) throw new Error("DATABASE_URL is required.");
-  const adapter = new PrismaPg({
-    connectionString,
+  const pool = new Pool({
+    connectionString: databaseConnectionString(connectionString),
     max: 4,
-    idleTimeoutMillis: 10000,
+    idleTimeoutMillis: 1000,
     connectionTimeoutMillis: 10000,
   });
+  if (process.env.VERCEL === "1") attachDatabasePool(pool);
+  const adapter = new PrismaPg(pool, { disposeExternalPool: true });
   return new PrismaClient({ adapter, log: [] });
 }
 export const json = (value: unknown) => value as Prisma.InputJsonValue;

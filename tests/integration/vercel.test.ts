@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { io, type Socket } from "socket.io-client";
 import { createTestApp as createBackend } from "./test-app";
 import { REALTIME_PATH } from "../../shared/endpoints";
-import { createVercelRealtimeServer } from "../../server/vercel";
+import { createVercelRealtimeServer, realtimeDrainMarginMs } from "../../server/vercel";
 import type { RoomState } from "../../shared/protocol";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
@@ -34,7 +34,11 @@ test("Vercel-shaped endpoint shares authority, chat, SDP and watch across instan
     origin,
     maintenanceInterval: 60000,
   });
-  const wrapped = createVercelRealtimeServer(() => Promise.resolve(second));
+  const lifetimes: Promise<void>[] = [];
+  const wrapped = createVercelRealtimeServer(
+    () => Promise.resolve(second),
+    { keepAlive(task) { lifetimes.push(task); } },
+  );
   const sockets: Socket[] = [],
     states = new Map<Socket, RoomState>();
   const a = await listen(first.http),
@@ -79,6 +83,7 @@ test("Vercel-shaped endpoint shares authority, chat, SDP and watch across instan
     const guest = await req(b, "/invites/" + owner.invite + "/join", {});
     const host = await connect(a, owner),
       viewer = await connect(realtime, guest);
+    assert.ok(lifetimes.length > 0, "upgrades retain their disconnect work");
     await eventually(
       () =>
         states.get(host)?.participants.filter((p) => p.online).length === 2 &&
@@ -215,6 +220,7 @@ test("Vercel-shaped endpoint shares authority, chat, SDP and watch across instan
     for (const socket of sockets) socket.disconnect();
     if (first.http.listening) await first.close();
     await new Promise<void>((resolve) => wrapped.close(() => resolve()));
+    await Promise.all(lifetimes);
     await second.close();
   }
 });
@@ -388,5 +394,66 @@ test("HTTP cleanup broadcasts expiry and disconnects clients attached to a separ
     if (roomId) await testSql.query("DELETE FROM rooms WHERE id=$1", [roomId]);
     await api.close();
     await realtime.close();
+  }
+});
+
+test("socket rotation drains database work before the deadline and permits resuming the same participation", async () => {
+  const backend = await createBackend({ databaseUrl: databaseUrl!, origin });
+  const api = await listen(backend.http);
+  const lifetimes: Promise<void>[] = [];
+  const wrapper = createVercelRealtimeServer(
+    () => Promise.resolve(backend),
+    {
+      keepAlive(task) { lifetimes.push(task); },
+      deadline: () => new Date(Date.now() + realtimeDrainMarginMs + 1500),
+    },
+  );
+  const endpoint = await listen(wrapper);
+  const sockets: Socket[] = [];
+  let roomId: string | undefined;
+  async function connect(base: string, owner: { roomId: string; token: string }) {
+    const socket = io(base, {
+      path: REALTIME_PATH,
+      addTrailingSlash: false,
+      transports: ["websocket"],
+      extraHeaders: { Origin: origin },
+      reconnection: false,
+    });
+    sockets.push(socket);
+    await new Promise<void>((resolve, reject) => {
+      socket.once("connect", resolve);
+      socket.once("connect_error", reject);
+    });
+    const joined = await socket.timeout(3000).emitWithAck("room:join", {
+      roomId: owner.roomId, token: owner.token,
+    });
+    assert.equal(joined.ok, true);
+    return socket;
+  }
+  try {
+    const response = await fetch(api + "/rooms", {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: "{}",
+    });
+    assert.equal(response.status, 200);
+    const owner = await response.json();
+    roomId = owner.roomId;
+    const first = await connect(endpoint, owner);
+    await new Promise<void>((resolve) => first.once("disconnect", () => resolve()));
+    await Promise.all(lifetimes);
+    assert.equal(lifetimes.length, 1);
+    const state = await backend.db.participation.findUniqueOrThrow({
+      where: { id: owner.participantId },
+    });
+    assert.equal(state.socketId, null, "disconnect work finished before suspension");
+    const resumed = await connect(api, owner);
+    assert.equal((await resumed.timeout(3000).emitWithAck("room:leave")).ok, true);
+  } finally {
+    for (const socket of sockets) socket.disconnect();
+    await new Promise<void>((resolve) => wrapper.close(() => resolve()));
+    await Promise.all(lifetimes);
+    if (roomId) await backend.db.room.deleteMany({ where: { id: roomId } });
+    await backend.close();
   }
 });

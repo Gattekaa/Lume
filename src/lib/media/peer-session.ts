@@ -54,8 +54,27 @@ export interface PeerSessionOptions {
   events: PeerSessionEvents;
 }
 
-function createPeerState(selfId: string, participantId: string): Peer {
-  const pc = new RTCPeerConnection({ iceServers });
+function createPeerState(
+  selfId: string,
+  participantId: string,
+  screen: MediaStream,
+  microphone: MediaStream,
+): Peer {
+  const pc = new RTCPeerConnection({ iceServers, bundlePolicy: "max-bundle" });
+  // Negotiate stable slots and stream IDs before capture begins. Later starts,
+  // stops and source changes only replace tracks on the existing senders.
+  const senders = new Map<string, RTCRtpSender>();
+  for (const [role, kind, stream] of [
+    ["screen-video", "video", screen],
+    ["screen-audio", "audio", screen],
+    ["mic", "audio", microphone],
+  ] as const) {
+    const transceiver = pc.addTransceiver(kind, {
+      direction: "sendrecv",
+      streams: [stream],
+    });
+    senders.set(role, transceiver.sender);
+  }
   const peer: Peer = {
     generation: clientId(),
     remoteGeneration: null,
@@ -67,7 +86,7 @@ function createPeerState(selfId: string, participantId: string): Peer {
     operations: Promise.resolve(),
     candidates: [],
     streams: new Map(),
-    senders: new Map(),
+    senders,
     syncTracks: () => {},
     remoteScreen: null,
     remoteMic: null,
@@ -102,8 +121,10 @@ export function createPeerSession({
   } = transport;
   let disposed = false;
   let reconnecting = false;
+  const screenStream = (screenWire.current ??= new MediaStream());
+  const microphoneStream = (micWire.current ??= new MediaStream());
   const publishStreams = (id: string, peer: Peer) => {
-    if (disposed) return;
+    if (!isActivePeer(id, peer)) return;
     const screen = peer.remoteScreen
       ? peer.streams.get(peer.remoteScreen)
       : undefined;
@@ -113,12 +134,17 @@ export function createPeerSession({
   const create = (id: string): Peer => {
     const existing = peers.current.get(id);
     if (existing && existing.pc.signalingState !== "closed") return existing;
-    const peer = createPeerState(selfId, id);
+    const peer = createPeerState(
+      selfId,
+      id,
+      screenStream,
+      microphoneStream,
+    );
     const pc = peer.pc;
     peers.current.set(id, peer);
     events.onStatus(id, "conectando");
     const fail = () => {
-      if (pc.connectionState === "connected" || disposed) return;
+      if (!isActivePeer(id, peer) || pc.connectionState === "connected") return;
       failedPeers.current.add(id);
       events.onStatus(id, "falha");
       events.onError(NETWORK_ERROR);
@@ -135,8 +161,8 @@ export function createPeerSession({
       publishStreams,
       onPlaybackApplied: events.onPlaybackApplied,
     });
-    // One initial offer/data channel per pair. In particular, avoid SCTP rollback
-    // when a presenter already has tracks and a new guest offers data-only SDP.
+    // Only the stable initiator creates the data channel. Media slots are part
+    // of the initial offer, whether capture has already started or not.
     if (selfId < id) bindChannel(pc.createDataChannel("media-state"));
     pc.ondatachannel = (event) => bindChannel(event.channel);
     bindPeerEvents({

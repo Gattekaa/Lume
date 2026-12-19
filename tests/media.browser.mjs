@@ -20,6 +20,7 @@ const browser = await chromium.launch({
 const contexts = [];
 const errors = [];
 const signalingBlocked = new Set();
+const delayedIntroductions = new Set();
 async function post(path, body) {
   const response = await fetch(backend + path, {
     method: "POST",
@@ -101,7 +102,20 @@ async function enter(join, invite) {
   await page.routeWebSocket(/\/socket\.io/, (route) => {
     if (signalingBlocked.has(page))
       void route.close({ code: 1013, reason: "Signaling outage fixture" });
-    else route.connectToServer();
+    else {
+      const server = route.connectToServer();
+      server.onMessage((message) => {
+        let introduction = false;
+        if (typeof message === "string" && message.startsWith("42[")) {
+          const [event, payload] = JSON.parse(message.slice(2));
+          introduction = event === "rtc:signal" && payload.connectionId &&
+            !payload.description && !payload.candidate && !payload.replyTo;
+        }
+        if (introduction && delayedIntroductions.has(page))
+          setTimeout(() => route.send(message), 2000);
+        else route.send(message);
+      });
+    }
   });
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${origin}/room/${join.roomId}`);
@@ -300,6 +314,7 @@ try {
     "PASS: host/viewer socket rotations preserve peers, player, stream and decoded frames; chat resumes",
   );
 
+  delayedIntroductions.add(hostPage);
   await guestPage.reload();
   await waitConnected(guestPage);
   await guestPage.waitForFunction(() => {
@@ -307,8 +322,9 @@ try {
     return video?.videoWidth > 0 &&
       video.getVideoPlaybackQuality().totalVideoFrames > 5;
   });
+  delayedIntroductions.delete(hostPage);
   console.log(
-    "PASS: a full page reload replaces the remote media generation and restores video",
+    "PASS: a full page reload restores video even with a delayed media introduction",
   );
   await hostPage
     .getByRole("button", { name: "Parar tela", exact: true })

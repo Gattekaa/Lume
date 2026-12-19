@@ -63,9 +63,16 @@ export function createSignalHandler({
       !signal.description &&
       !signal.candidate &&
       !signal.restart;
-    if (introduction) failedPeers.current.delete(signal.from);
+    const initialOffer =
+      !!signal.connectionId &&
+      signal.description?.type === "offer" &&
+      !signal.replyTo;
+    // Database relays may deliver an initial offer before its introduction.
+    // Either packet identifies the replacement session; targeted replies don't.
+    const newSession = introduction || initialOffer;
+    if (newSession) failedPeers.current.delete(signal.from);
     if (
-      introduction &&
+      newSession &&
       existing?.remoteGeneration &&
       existing.remoteGeneration !== signal.connectionId
     ) {

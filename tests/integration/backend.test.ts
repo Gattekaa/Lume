@@ -41,6 +41,7 @@ test("real PostgreSQL: authority, invitations, concurrent admission without part
   async function connect(roomId: string, token: string) {
     const s = io(base, {
       path: REALTIME_PATH,
+      addTrailingSlash: false,
       transports: ["websocket"],
       extraHeaders: { Origin: "http://localhost:3000" },
       reconnection: false,

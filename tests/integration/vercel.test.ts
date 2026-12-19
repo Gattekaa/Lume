@@ -56,6 +56,7 @@ test("Vercel-shaped endpoint shares authority, chat, SDP and watch across instan
   async function connect(base: string, credential: any, path = REALTIME_PATH) {
     const socket = io(base, {
       path,
+      addTrailingSlash: false,
       transports: ["websocket"],
       extraHeaders: { Origin: origin },
       reconnection: false,

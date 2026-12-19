@@ -56,6 +56,7 @@ export async function createRealtimeServer(options: {
   });
   const io = new Server<ClientEvents, ServerEvents>(http, {
     path: options.socketPath ?? REALTIME_PATH,
+    addTrailingSlash: false,
     transports: ["websocket"],
     serveClient: false,
     maxHttpBufferSize: 64000,

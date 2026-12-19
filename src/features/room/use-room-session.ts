@@ -44,6 +44,7 @@ export function useRoomSession(id: string, notify: (message: Message) => void) {
     remember(join);
     const connection: Socket<ServerEvents, ClientEvents> = io(SOCKET.origin, {
       path: SOCKET.path,
+      addTrailingSlash: false,
       transports: ["websocket"],
       withCredentials: false,
       autoConnect: false,

@@ -7,8 +7,6 @@ const config: NextConfig = {
   experimental: {
     extensionAlias: { ".js": [".ts", ".tsx", ".js"] },
   },
-  // Socket.IO upgrades must reach the Function without a trailing-slash redirect.
-  skipTrailingSlashRedirect: true,
   outputFileTracingIncludes: {
     "/api/extension/download": ["./extension/**/*"],
   },

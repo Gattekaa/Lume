@@ -1,6 +1,6 @@
 import { Client } from "pg";
-import { uuidSchema } from "../security";
-import { MAINTENANCE_CHANNEL } from "../rooms/events";
+import { uuidSchema } from "../security.js";
+import { MAINTENANCE_CHANNEL } from "../rooms/events.js";
 
 /** LISTEN requires a direct/session connection, independent of the query pool. */
 export async function listenForRoomMaintenance(options: {

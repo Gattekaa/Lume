@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import { HttpError } from "./errors";
+import { HttpError } from "./errors.js";
 
 const MAX_JSON_BYTES = 16 * 1024;
 

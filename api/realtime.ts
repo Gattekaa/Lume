@@ -1,3 +1,3 @@
-import { createVercelRealtimeServer } from "../server/vercel";
+import { createVercelRealtimeServer } from "../server/vercel.js";
 
 export default createVercelRealtimeServer();

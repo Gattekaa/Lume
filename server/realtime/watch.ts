@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { roomPolicy } from "../policy";
+import { roomPolicy } from "../policy.js";
 
-import type { RoomConnection } from "./connection";
+import type { RoomConnection } from "./connection.js";
 export function registerWatch(context: RoomConnection) {
   const { io, mutateRoom, on, ok } = context;
   const { enforceRateLimit } = context;

@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { capabilitySchema, displayNameSchema, uuidSchema } from "../security";
-import { httpErrorResponse, HttpError, jsonResponse } from "./errors";
-import { readJson, requestAddress, requireAllowedOrigin } from "./request";
-import type { HttpServices } from "./services";
+import { capabilitySchema, displayNameSchema, uuidSchema } from "../security.js";
+import { httpErrorResponse, HttpError, jsonResponse } from "./errors.js";
+import { readJson, requestAddress, requireAllowedOrigin } from "./request.js";
+import type { HttpServices } from "./services.js";
 
 const createRoomSchema = z.object({
   title: z.string().trim().min(1).max(80).default("Sala privada"),

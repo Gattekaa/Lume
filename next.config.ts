@@ -4,6 +4,8 @@ const origins = (process.env.WEB_ORIGIN || "http://localhost:3000")
   .map((value) => new URL(value.trim()).hostname);
 const config: NextConfig = {
   devIndicators: false,
+  // Socket.IO upgrades must reach the Function without a trailing-slash redirect.
+  skipTrailingSlashRedirect: true,
   outputFileTracingIncludes: {
     "/api/extension/download": ["./extension/**/*"],
   },

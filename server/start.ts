@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import next from "next";
-import { REALTIME_PATH } from "../shared/endpoints";
-import { createRealtimeServer } from "./realtime/server";
+import { REALTIME_PATH } from "../shared/endpoints.js";
+import { createRealtimeServer } from "./realtime/server.js";
 
 const dev = process.argv.includes("--dev");
 const port = Number(process.env.PORT ?? 3000);

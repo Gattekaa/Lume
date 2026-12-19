@@ -1,12 +1,12 @@
-import { roomPolicy } from "../policy";
-import { after } from "../rooms/runtime";
+import { roomPolicy } from "../policy.js";
+import { after } from "../rooms/runtime.js";
 import {
   createCapabilityToken,
   fail,
   hashCapability,
   uuidSchema,
-} from "../security";
-import type { RoomConnection } from "./connection";
+} from "../security.js";
+import type { RoomConnection } from "./connection.js";
 export function registerModeration(context: RoomConnection) {
   const { io, db, requireParticipant, mutateRoom, on, ok, closeRoom } = context;
 

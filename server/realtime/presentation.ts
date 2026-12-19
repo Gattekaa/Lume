@@ -1,5 +1,5 @@
-import { fail, uuidSchema } from "../security";
-import type { RoomConnection } from "./connection";
+import { fail, uuidSchema } from "../security.js";
+import type { RoomConnection } from "./connection.js";
 export function registerPresentation(context: RoomConnection) {
   const { mutateRoom, on, ok } = context;
 

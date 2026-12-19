@@ -1,6 +1,6 @@
-import type { WatchState } from "../../shared/protocol";
-import type { StoredMessage, StoredRoom } from "../database";
-import { roomPolicy } from "../policy";
+import type { WatchState } from "../../shared/protocol.js";
+import type { StoredMessage, StoredRoom } from "../database.js";
+import { roomPolicy } from "../policy.js";
 export const after = (ms: number) => new Date(Date.now() + ms);
 export const activeRoom = () => ({
   closedAt: null,

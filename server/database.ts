@@ -1,5 +1,5 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { Prisma, PrismaClient } from "./generated/prisma/client";
+import { Prisma, PrismaClient } from "./generated/prisma/client.js";
 
 export { Prisma };
 export type Database = PrismaClient | Prisma.TransactionClient;
@@ -8,7 +8,7 @@ export type {
   Message as StoredMessage,
   Participation as StoredParticipant,
   Room as StoredRoom,
-} from "./generated/prisma/client";
+} from "./generated/prisma/client.js";
 
 /** Each backend/Function owns one Prisma client; Prisma owns its driver pool. */
 export function createDatabase(connectionString: string) {

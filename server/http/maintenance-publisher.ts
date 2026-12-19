@@ -1,5 +1,5 @@
-import type { createDatabase } from "../database";
-import { MAINTENANCE_CHANNEL, type RoomEvents } from "../rooms/events";
+import type { createDatabase } from "../database.js";
+import { MAINTENANCE_CHANNEL, type RoomEvents } from "../rooms/events.js";
 
 /** Notify live instances to reload committed room state; no chat enters the notification. */
 export function createMaintenancePublisher(

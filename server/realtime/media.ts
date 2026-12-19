@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { runtime } from "../rooms/runtime";
-import { fail } from "../security";
-import { setUsageSharing } from "../usage";
-import type { RoomConnection } from "./connection";
+import { runtime } from "../rooms/runtime.js";
+import { fail } from "../security.js";
+import { setUsageSharing } from "../usage.js";
+import type { RoomConnection } from "./connection.js";
 export function registerMedia(context: RoomConnection) {
   const { requireParticipant, mutateRoom, on, ok } = context;
   const { transaction, lockActiveRoom } = context.rooms;

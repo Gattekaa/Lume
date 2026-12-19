@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
-import { REALTIME_PATH } from "../shared/endpoints";
-import { createRealtimeServer } from "./realtime/server";
+import { REALTIME_PATH } from "../shared/endpoints.js";
+import { createRealtimeServer } from "./realtime/server.js";
 
 let pending: ReturnType<typeof createRealtimeServer> | undefined;
 

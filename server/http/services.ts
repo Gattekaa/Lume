@@ -1,9 +1,9 @@
-import { createDatabase } from "../database";
-import { createRateLimiter } from "../rate-limit";
-import { createRoomAccessService } from "../rooms/access-service";
-import { createRoomCleanup } from "../rooms/maintenance";
-import { createRoomRepository } from "../rooms/repository";
-import { createMaintenancePublisher } from "./maintenance-publisher";
+import { createDatabase } from "../database.js";
+import { createRateLimiter } from "../rate-limit.js";
+import { createRoomAccessService } from "../rooms/access-service.js";
+import { createRoomCleanup } from "../rooms/maintenance.js";
+import { createRoomRepository } from "../rooms/repository.js";
+import { createMaintenancePublisher } from "./maintenance-publisher.js";
 
 type HttpDatabase = ReturnType<typeof createDatabase>;
 

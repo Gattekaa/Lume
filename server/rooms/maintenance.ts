@@ -1,8 +1,8 @@
-import type { createDatabase } from "../database";
-import { roomPolicy } from "../policy";
-import type { RoomEvents } from "./events";
-import type { RoomRepository } from "./repository";
-import { after, expiredRoom, runtime } from "./runtime";
+import type { createDatabase } from "../database.js";
+import { roomPolicy } from "../policy.js";
+import type { RoomEvents } from "./events.js";
+import type { RoomRepository } from "./repository.js";
+import { after, expiredRoom, runtime } from "./runtime.js";
 
 export function createRoomCleanup(
   db: ReturnType<typeof createDatabase>,

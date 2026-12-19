@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import type { CreateResult, JoinResult } from "../../shared/protocol";
-import { json, type createDatabase } from "../database";
-import { roomPolicy } from "../policy";
-import { createCapabilityToken, hashCapability } from "../security";
-import type { RoomRepository } from "./repository";
-import { after, emptyWatch } from "./runtime";
+import type { CreateResult, JoinResult } from "../../shared/protocol.js";
+import { json, type createDatabase } from "../database.js";
+import { roomPolicy } from "../policy.js";
+import { createCapabilityToken, hashCapability } from "../security.js";
+import type { RoomRepository } from "./repository.js";
+import { after, emptyWatch } from "./runtime.js";
 
 type CreateRoomInput = { title: string; name: string };
 export function createRoomAccessService(

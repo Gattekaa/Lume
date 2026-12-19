@@ -1,4 +1,4 @@
-import type { RoomState } from "../../shared/protocol";
+import type { RoomState } from "../../shared/protocol.js";
 
 export const MAINTENANCE_CHANNEL = "lume_maintenance";
 

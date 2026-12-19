@@ -1,6 +1,6 @@
-import { httpErrorResponse } from "./errors";
-import { createHttpHandlers } from "./routes";
-import { getHttpServices } from "./services";
+import { httpErrorResponse } from "./errors.js";
+import { createHttpHandlers } from "./routes.js";
+import { getHttpServices } from "./services.js";
 
 type HttpHandlers = ReturnType<typeof createHttpHandlers>;
 

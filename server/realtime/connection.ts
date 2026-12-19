@@ -1,19 +1,19 @@
 import { z } from "zod";
-import type { ClientEvents, RoomState } from "../../shared/protocol";
+import type { ClientEvents, RoomState } from "../../shared/protocol.js";
 import type {
   Database,
   StoredParticipant,
   StoredRoom,
   Transaction,
   createDatabase,
-} from "../database";
-import { roomPolicy } from "../policy";
-import type { RateLimiter } from "../rate-limit";
-import type { RoomRepository } from "../rooms/repository";
-import { activeRoom, after, runtime, type Runtime } from "../rooms/runtime";
-import { capabilitySchema, fail, safeError, uuidSchema } from "../security";
-import { recordUsageJoin, setUsageSharing } from "../usage";
-import type { RoomServer, RoomSocket } from "./types";
+} from "../database.js";
+import { roomPolicy } from "../policy.js";
+import type { RateLimiter } from "../rate-limit.js";
+import type { RoomRepository } from "../rooms/repository.js";
+import { activeRoom, after, runtime, type Runtime } from "../rooms/runtime.js";
+import { capabilitySchema, fail, safeError, uuidSchema } from "../security.js";
+import { recordUsageJoin, setUsageSharing } from "../usage.js";
+import type { RoomServer, RoomSocket } from "./types.js";
 
 type Dependencies = {
   socket: RoomSocket;

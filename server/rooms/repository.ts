@@ -1,19 +1,19 @@
-import type { RoomState } from "../../shared/protocol";
-import type { createDatabase } from "../database";
+import type { RoomState } from "../../shared/protocol.js";
+import type { createDatabase } from "../database.js";
 import {
   json,
   type Database,
   type StoredRoom,
   type Transaction,
-} from "../database";
-import { roomPolicy } from "../policy";
+} from "../database.js";
+import { roomPolicy } from "../policy.js";
 import {
   capabilitySchema,
   fail,
   hashCapability,
   uuidSchema,
-} from "../security";
-import { activeRoom, messageDto, runtime, type Runtime } from "./runtime";
+} from "../security.js";
+import { activeRoom, messageDto, runtime, type Runtime } from "./runtime.js";
 
 export function createRoomRepository(db: ReturnType<typeof createDatabase>) {
   const transaction = <T>(operation: (client: Transaction) => Promise<T>) =>

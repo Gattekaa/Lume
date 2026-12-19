@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { PublicError, safeError } from "../security";
-import { RateLimitError } from "../rate-limit";
+import { PublicError, safeError } from "../security.js";
+import { RateLimitError } from "../rate-limit.js";
 
 export class HttpError extends Error {
   constructor(

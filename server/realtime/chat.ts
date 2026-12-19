@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { roomPolicy } from "../policy";
-import { messageDto } from "../rooms/runtime";
-import type { RoomConnection } from "./connection";
+import { roomPolicy } from "../policy.js";
+import { messageDto } from "../rooms/runtime.js";
+import type { RoomConnection } from "./connection.js";
 export function registerChat(context: RoomConnection) {
   const { io, mutateRoom, on, ok } = context;
   const { enforceRateLimit } = context;

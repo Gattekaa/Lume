@@ -1,5 +1,5 @@
-import type { createDatabase, Database } from "./database";
-import { PublicError, hashCapability } from "./security";
+import type { createDatabase, Database } from "./database.js";
+import { PublicError, hashCapability } from "./security.js";
 
 export class RateLimitError extends PublicError {
   constructor() {

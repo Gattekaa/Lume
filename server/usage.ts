@@ -1,4 +1,4 @@
-import type { Database, Transaction } from "./database";
+import type { Database, Transaction } from "./database.js";
 
 function utcDay() {
   const now = new Date();

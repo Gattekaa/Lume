@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { uuidSchema } from "../security";
-import type { RoomConnection } from "./connection";
+import { uuidSchema } from "../security.js";
+import type { RoomConnection } from "./connection.js";
 export function registerSignaling(context: RoomConnection) {
   const { io, db, requireParticipant, on } = context;
   const { enforceRateLimit } = context;

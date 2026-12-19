@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SpeakerHigh, Play } from "@phosphor-icons/react";
 import { PlayerControls, type PlayerActions } from "./player-controls";
+import { usePictureInPicture } from "@/lib/picture-in-picture";
 
 export function MediaVideo({
   stream,
@@ -13,6 +14,7 @@ export function MediaVideo({
   controls: PlayerActions;
 }) {
   const video = useRef<HTMLVideoElement>(null);
+  const pictureInPicture = usePictureInPicture(video);
   const retry = useRef<() => void>(() => {}),
     preference = useRef({ volume: 1, muted: false });
   const [volume, setVolume] = useState(1),
@@ -137,8 +139,25 @@ export function MediaVideo({
           </span>
         </div>
       )}
+      {pictureInPicture.error && (
+        <p
+          role="status"
+          className="absolute left-4 right-4 top-4 rounded-md border border-line bg-canvas/95 px-3 py-2 text-sm text-fg"
+        >
+          {pictureInPicture.error}
+        </p>
+      )}
       <PlayerControls
         actions={controls}
+        pictureInPicture={
+          pictureInPicture.supported
+            ? {
+                active: pictureInPicture.active,
+                disabled: !pictureInPicture.ready || pictureInPicture.pending,
+                onToggle: () => void pictureInPicture.toggle(),
+              }
+            : undefined
+        }
         volume={volume}
         muted={muted || audioBlocked || volume === 0}
         audioDisabled={!hasSound}

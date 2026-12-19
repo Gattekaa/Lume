@@ -28,7 +28,7 @@ Projeto de portfólio em desenvolvimento, com frontend, backend e testes de pont
 - **Entrada por link:** anfitrião e convidados entram direto, sem formulários, perfis ou login.
 - **Tela e voz em tempo real:** compartilhe uma aba, janela ou tela inteira via WebRTC. O microfone começa desligado.
 - **Qualidade por espectador:** captura na resolução original; cada convidado escolhe adaptação automática, resolução e prioridade entre fluidez e nitidez para sua conexão.
-- **Player integrado:** volume, microfone, qualidade, chat e tela cheia nos controles do vídeo, com interface adaptada ao celular.
+- **Player integrado:** volume, microfone, qualidade, chat, tela cheia e Picture-in-Picture nos controles do vídeo, com interface adaptada ao celular e detecção de suporte do navegador.
 - **Chat sobre o vídeo:** abra a conversa para mantê-la visível. Quando fechada, mensagens novas aparecem por seis segundos e somem.
 - **Controle da sala:** o anfitrião aprova apresentações de convidados e pode revogar convites.
 - **Sessões temporárias:** sem gravação de tela, vídeo ou áudio. As mensagens e os registros da sala são removidos ao encerrá-la.

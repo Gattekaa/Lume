@@ -106,3 +106,12 @@ Perdas transitórias do transporte de sinalização preservam peers conectados, 
 `usePeerConnections` adapta o ciclo React à sessão de transporte. `peer-session.ts` coordena fontes locais e conexões, emitindo eventos de streams, conexão, falha, aplicação de preferências e métricas. O transporte não recebe setters do React. `peer-events.ts` cuida de ICE e negociação; `channel-message.ts` valida mensagens recebidas como uma união discriminada antes de executar comandos.
 
 `use-playback-preferences.ts` mantém preferências, versão e timeout de confirmação. O polling de estatísticas aguarda a leitura atual antes de agendar outra e descarta resultados depois do cancelamento. A fila de SDP/ICE, gerações de peer e preservação da captura durante reconexões continuam nas respectivas camadas.
+
+
+## Picture-in-Picture
+
+O controle fica ao lado da tela cheia e usa o mesmo elemento de vídeo e a mesma stream da transmissão. A API nativa abre a janela flutuante a partir do clique; navegadores com a API de apresentação do WebKit usam essa alternativa. O botão só aparece quando há suporte e fica disponível depois que os metadados do vídeo carregam.
+
+Eventos nativos atualizam o botão quando a janela é aberta ou fechada pelo sistema. Encerrar a apresentação ou desmontar o player fecha somente o PiP desse vídeo. Uma solicitação recusada exibe um aviso e permite tentar novamente. A janela nativa contém o vídeo; o chat permanece na sala.
+
+`npm run test:e2e -- picture-in-picture` verifica PiP nativo no Chrome com vídeo recebido por WebRTC, entrada/saída, fechamento externo, identidade da stream, continuidade dos quadros, controles em larguras menores e fechamento ao parar a transmissão. A indisponibilidade, a recusa e a API do Safari usam fixtures explícitas; o teste não valida um iPhone físico.

@@ -35,6 +35,11 @@ export function useRoomPanels() {
     settingsPanel,
     settingsToggle,
     toggleChat,
+    showPeople: () => {
+      setSettingsVisible(false);
+      setTab("people");
+      setChatVisible(true);
+    },
     closeChat: () => setChatVisible(false),
     toggleSettings: () => setSettingsVisible((visible) => !visible),
     closeSettings,

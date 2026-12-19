@@ -28,8 +28,14 @@ const controls = {
 
 test("guests request permission and wait without receiving an enabled duplicate action", () => {
   assert.equal(getPresentationLabel(state()), "Pedir para apresentar");
+  assert.equal(
+    getPresentationLabel(state({ isBusy: true })),
+    "Enviando pedido…",
+  );
   const waiting = state({ hasRequested: true });
   assert.equal(getPresentationControl(waiting, controls), undefined);
+  assert.equal(getPresentationLabel(waiting), "Aguardando autorização");
+  assert.equal(getPresentationPlaceholder(waiting).title, "Pedido enviado.");
   assert.match(getPresentationPlaceholder(waiting).description, /Aguarde/);
   const granted = state({
     hasRequested: true,

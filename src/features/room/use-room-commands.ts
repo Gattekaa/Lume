@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { forget, readable, request } from "@/lib/api";
 import type { RoomSocket } from "./types";
 
@@ -9,6 +9,7 @@ type Options = {
   socket: RoomSocket | null;
   isOwner: boolean;
   canPresent: boolean;
+  hasRequested: boolean;
   startScreen: () => Promise<void>;
   onInviteChanged: (invite: string) => void;
   onError: (message: string) => void;
@@ -18,6 +19,16 @@ type Options = {
 /** Network commands own their validation, pending state and public failures. */
 export function useRoomCommands(options: Options) {
   const [pendingCount, setPendingCount] = useState(0);
+  const [presentationRequested, setPresentationRequested] = useState(false);
+
+  useEffect(() => {
+    setPresentationRequested(false);
+  }, [options.roomId, options.socket?.id]);
+
+  useEffect(() => {
+    if (options.canPresent || options.hasRequested)
+      setPresentationRequested(false);
+  }, [options.canPresent, options.hasRequested, presentationRequested]);
 
   async function execute(operation: () => Promise<unknown>) {
     setPendingCount((count) => count + 1);
@@ -40,10 +51,11 @@ export function useRoomCommands(options: Options) {
   }
 
   function present() {
-    void execute(() => {
+    void execute(async () => {
       if (options.canPresent) return options.startScreen();
       const connection = requireConnection();
-      return request((done) => connection.emit("present:request", done));
+      await request((done) => connection.emit("present:request", done));
+      setPresentationRequested(true);
     });
   }
 
@@ -110,6 +122,7 @@ export function useRoomCommands(options: Options) {
 
   return {
     busy: pendingCount > 0,
+    presentationRequested,
     present,
     leave,
     rotateInvite,

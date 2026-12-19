@@ -13,17 +13,25 @@ export type PresentationState = {
 };
 
 export function getPresentationLabel(state: PresentationState) {
-  if (state.isBusy) return "Abrindo compartilhamento…";
+  if (state.isBusy)
+    return state.isOwner || state.isSelfPresenting
+      ? "Abrindo compartilhamento…"
+      : "Enviando pedido…";
   if (state.isOwner || state.isSelfPresenting) return "Compartilhar tela";
   if (state.hasRequested) return "Aguardando autorização";
   return "Pedir para apresentar";
 }
 
 export function getPresentationPlaceholder(state: PresentationState) {
+  if (state.hasRequested && !state.isSelfPresenting)
+    return {
+      title: "Pedido enviado.",
+      description: "Aguarde a autorização do anfitrião para compartilhar sua tela.",
+    };
   if (state.presenter) {
     if (state.isSelfPresenting) {
       return {
-        title: "Você pode apresentar.",
+        title: "Sua vez de apresentar.",
         description: "Compartilhe uma aba, janela ou tela inteira.",
       };
     }
@@ -33,10 +41,10 @@ export function getPresentationPlaceholder(state: PresentationState) {
     };
   }
   return {
-    title: "Compartilhe sua tela.",
-    description: state.hasRequested
-      ? "Pedido enviado. Aguarde a autorização do anfitrião."
-      : "Mostre o que está vendo para as outras pessoas da sala.",
+    title: state.isOwner ? "Compartilhe sua tela." : "Quer apresentar?",
+    description: state.isOwner
+      ? "Mostre o que está vendo para as outras pessoas da sala."
+      : "Peça autorização ao anfitrião para compartilhar sua tela.",
   };
 }
 

@@ -68,6 +68,7 @@ export function useRoomController(roomId: string) {
     socket,
     isOwner,
     canPresent: isOwner || isSelfPresenting,
+    hasRequested: room?.requests.includes(selfId) ?? false,
     startScreen: media.startScreen,
     onInviteChanged: session.setInvite,
     onError: session.setError,
@@ -80,7 +81,8 @@ export function useRoomController(roomId: string) {
     ),
     isSelfPresenting,
     isOwner,
-    hasRequested: room?.requests.includes(selfId) ?? false,
+    hasRequested:
+      commands.presentationRequested || (room?.requests.includes(selfId) ?? false),
     isConnected,
     supportsCapture,
     isBusy: commands.busy,
@@ -165,6 +167,18 @@ export function useRoomController(roomId: string) {
     closed: room?.closed,
     hasAccess: !!join,
   };
+  const presentationRequests = isOwner
+    ? (room?.participants.filter((participant) =>
+        participant.online && room.requests.includes(participant.id),
+      ) ?? [])
+    : [];
+  const firstRequest = presentationRequests[0];
+
+  async function viewPresentationRequests() {
+    if (fullscreen.expanded) await fullscreen.toggle();
+    panels.showPeople();
+  }
+
   const stage: ComponentProps<typeof RoomStage> = {
     expanded: fullscreen.expanded,
     stream: isSelfPresenting
@@ -179,6 +193,19 @@ export function useRoomController(roomId: string) {
     playerControls: controls,
     chatVisible: panels.chatVisible,
     previews,
+    error: session.error,
+    presentationRequest: firstRequest
+      ? {
+          name: firstRequest.name,
+          additionalCount: presentationRequests.length - 1,
+          canApprove: !presenterId,
+          busy: commands.busy,
+          connected: isConnected,
+          error: session.error,
+          onApprove: () => commands.grantPresentation(firstRequest.id),
+          onViewRequests: () => void viewPresentationRequests(),
+        }
+      : undefined,
   };
   const sidebar: ComponentProps<typeof RoomSidebar> = {
     expanded: fullscreen.expanded,

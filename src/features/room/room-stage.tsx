@@ -1,3 +1,5 @@
+import type { ComponentProps } from "react";
+import { ArrowUpRight, MonitorArrowUp } from "@phosphor-icons/react";
 import {
   ChatNotifications,
   useChatNotifications,
@@ -7,14 +9,15 @@ import {
   PlayerControls,
   type PlayerActions,
 } from "@/components/player-controls";
-import { button } from "@/components/ui";
+import { button, ErrorBox } from "@/components/ui";
 import {
   canStartPresentation,
   getPresentationLabel,
   getPresentationPlaceholder,
   type PresentationState,
 } from "./presentation-model";
-import { ArrowUpRight, MonitorArrowUp } from "@phosphor-icons/react";
+import { PresentationRequestNotice } from "./presentation-request-notice";
+
 type Props = {
   expanded: boolean;
   stream: MediaStream | null | undefined;
@@ -25,7 +28,10 @@ type Props = {
   playerControls: PlayerActions;
   chatVisible: boolean;
   previews: ReturnType<typeof useChatNotifications>["previews"];
+  presentationRequest?: ComponentProps<typeof PresentationRequestNotice>;
+  error?: string;
 };
+
 export function RoomStage({
   expanded,
   stream,
@@ -36,6 +42,8 @@ export function RoomStage({
   playerControls,
   chatVisible,
   previews,
+  presentationRequest,
+  error,
 }: Props) {
   const {
     presenter,
@@ -49,6 +57,7 @@ export function RoomStage({
     !!presentation.presenterId && (!isSelfPresenting || !!stream);
   const placeholder = getPresentationPlaceholder(presentation);
   const label = getPresentationLabel(presentation);
+
   return (
     <section
       aria-label="Palco principal"
@@ -74,9 +83,17 @@ export function RoomStage({
           <h2 className="text-xl font-medium tracking-[-.025em]">
             {placeholder.title}
           </h2>
-          <p className="mt-3 text-sm leading-6 text-muted">
+          <p
+            role={hasRequested ? "status" : undefined}
+            className="mt-3 text-sm leading-6 text-muted"
+          >
             {placeholder.description}
           </p>
+          {expanded && error && (
+            <div className="mt-4">
+              <ErrorBox>{error}</ErrorBox>
+            </div>
+          )}
           {isConnected && !supportsCapture && (
             <p className="mt-5 text-sm leading-6 text-[#e1c9a4]">
               Este navegador não permite compartilhar tela. Você pode acompanhar
@@ -105,6 +122,9 @@ export function RoomStage({
       )}
       {!hasVideoSession && <PlayerControls actions={playerControls} />}
       {!chatVisible && isConnected && <ChatNotifications previews={previews} />}
+      {presentationRequest && (
+        <PresentationRequestNotice {...presentationRequest} />
+      )}
     </section>
   );
 }

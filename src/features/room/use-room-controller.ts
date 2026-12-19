@@ -58,7 +58,9 @@ export function useRoomController(roomId: string) {
   ]);
 
   const isOwner = join?.role === "owner";
-  const isSelfPresenting = !!join && room?.presenterId === selfId;
+  const presenterId =
+    room?.closed || session.removed ? null : room?.presenterId ?? null;
+  const isSelfPresenting = !!join && presenterId === selfId;
   const isConnected =
     !!socket?.connected && !!room && !room.closed && !session.removed;
   const commands = useRoomCommands({
@@ -72,9 +74,9 @@ export function useRoomController(roomId: string) {
     onLeave: () => router.push("/"),
   });
   const presentation: PresentationState = {
-    presenterId: room?.presenterId ?? null,
+    presenterId,
     presenter: room?.participants.find(
-      (participant) => participant.id === room.presenterId,
+      (participant) => participant.id === presenterId,
     ),
     isSelfPresenting,
     isOwner,
@@ -167,7 +169,7 @@ export function useRoomController(roomId: string) {
     expanded: fullscreen.expanded,
     stream: isSelfPresenting
       ? media.localScreen
-      : media.remoteScreens[room?.presenterId ?? ""],
+      : media.remoteScreens[presenterId ?? ""],
     presentation,
     present: commands.present,
     connectionFailed:

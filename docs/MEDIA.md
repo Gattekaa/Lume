@@ -110,8 +110,10 @@ Perdas transitórias do transporte de sinalização preservam peers conectados, 
 
 ## Picture-in-Picture
 
-O controle fica ao lado da tela cheia e usa o mesmo elemento de vídeo e a mesma stream da transmissão. A API nativa abre a janela flutuante a partir do clique; navegadores com a API de apresentação do WebKit usam essa alternativa. O botão só aparece quando há suporte e fica disponível depois que os metadados do vídeo carregam.
+O controle fica ao lado da tela cheia. Cada apresentação mantém o mesmo elemento de vídeo e uma stream de reprodução estável, separada da stream recebida pelo transporte. A API nativa abre a janela flutuante a partir do clique; navegadores com a API de apresentação do WebKit usam essa alternativa. O botão só aparece quando há suporte e fica disponível depois que os metadados do vídeo carregam.
+
+Durante uma reconexão, o player permanece montado enquanto a mesma apresentação continua autorizada. Tracks recebidas de uma nova conexão são adicionadas à stream de reprodução antes de remover as anteriores; o `srcObject` não é limpo nessa troca. O retorno de uma track ao estado ativo também tenta retomar a reprodução. Isso permite que o PiP receba os novos quadros sem solicitar outra abertura da janela.
 
 Eventos nativos atualizam o botão quando a janela é aberta ou fechada pelo sistema. Encerrar a apresentação ou desmontar o player fecha somente o PiP desse vídeo. Uma solicitação recusada exibe um aviso e permite tentar novamente. A janela nativa contém o vídeo; o chat permanece na sala.
 
-`npm run test:e2e -- picture-in-picture` verifica PiP nativo no Chrome com vídeo recebido por WebRTC, entrada/saída, fechamento externo, identidade da stream, continuidade dos quadros, controles em larguras menores e fechamento ao parar a transmissão. A indisponibilidade, a recusa e a API do Safari usam fixtures explícitas; o teste não valida um iPhone físico.
+`npm run test:e2e -- picture-in-picture` verifica PiP nativo no Chrome com vídeo recebido por WebRTC, entrada/saída, fechamento externo, identidade da stream, continuidade dos quadros, reconexão de anfitrião/convidado com reconstrução dos peers e aba em segundo plano, controles em larguras menores e fechamento ao parar a transmissão. A indisponibilidade, a recusa e a API do Safari usam fixtures explícitas; o teste não valida um iPhone físico.

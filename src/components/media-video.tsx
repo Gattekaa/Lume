@@ -3,17 +3,19 @@ import { useEffect, useRef, useState } from "react";
 import { SpeakerHigh, Play } from "@phosphor-icons/react";
 import { PlayerControls, type PlayerActions } from "./player-controls";
 import { usePictureInPicture } from "@/lib/picture-in-picture";
+import { usePlaybackStream } from "@/lib/media/use-playback-stream";
 
 export function MediaVideo({
   stream,
   local = false,
   controls,
 }: {
-  stream: MediaStream;
+  stream: MediaStream | null | undefined;
   local?: boolean;
   controls: PlayerActions;
 }) {
   const video = useRef<HTMLVideoElement>(null);
+  const { stream: playback, revision } = usePlaybackStream(video, stream);
   const pictureInPicture = usePictureInPicture(video);
   const retry = useRef<() => void>(() => {}),
     preference = useRef({ volume: 1, muted: false });
@@ -24,15 +26,14 @@ export function MediaVideo({
     [playbackFailed, setPlaybackFailed] = useState(false);
   useEffect(() => {
     const element = video.current;
-    if (!element) return;
+    if (!element || !playback) return;
     let disposed = false,
       attempt = 0;
     setAudioBlocked(false);
     setPlaybackFailed(false);
-    element.srcObject = stream;
     const hasAudio = () =>
       !local &&
-      stream.getAudioTracks().some((track) => track.readyState === "live");
+      playback.getAudioTracks().some((track) => track.readyState === "live");
     const play = async () => {
       const current = ++attempt;
       const active = () => !disposed && current === attempt;
@@ -83,20 +84,22 @@ export function MediaVideo({
       if (!disposed) setPlaybackFailed(false);
     };
     retry.current = start;
-    stream.addEventListener("addtrack", start);
-    stream.addEventListener("removetrack", start);
+    playback.addEventListener("addtrack", start);
+    playback.addEventListener("removetrack", start);
     element.addEventListener("playing", playing);
+    const tracks = playback.getTracks();
+    for (const track of tracks) track.addEventListener("unmute", start);
     start();
     return () => {
       disposed = true;
       attempt++;
       retry.current = () => {};
-      stream.removeEventListener("addtrack", start);
-      stream.removeEventListener("removetrack", start);
+      playback.removeEventListener("addtrack", start);
+      playback.removeEventListener("removetrack", start);
       element.removeEventListener("playing", playing);
-      element.srcObject = null;
+      for (const track of tracks) track.removeEventListener("unmute", start);
     };
-  }, [stream, local]);
+  }, [playback, revision, local]);
   function changeVolume(value: number) {
     preference.current = { volume: value, muted: value === 0 };
     setVolume(value);
@@ -150,7 +153,7 @@ export function MediaVideo({
       <PlayerControls
         actions={controls}
         pictureInPicture={
-          pictureInPicture.supported
+          pictureInPicture.supported && playback
             ? {
                 active: pictureInPicture.active,
                 disabled: !pictureInPicture.ready || pictureInPicture.pending,
@@ -161,7 +164,7 @@ export function MediaVideo({
         volume={volume}
         muted={muted || audioBlocked || volume === 0}
         audioDisabled={!hasSound}
-        onVolume={local ? undefined : changeVolume}
+        onVolume={local || !playback ? undefined : changeVolume}
         onMute={toggleMute}
       />
     </div>

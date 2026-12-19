@@ -11,6 +11,7 @@ const browser = await chromium.launch({
 });
 const contexts = [];
 const errors = [];
+const pages = [];
 const pip = (page) => page.getByRole("button", { name: "Picture-in-Picture", exact: true });
 const exit = (page) => page.getByRole("button", { name: "Sair do Picture-in-Picture", exact: true });
 
@@ -30,6 +31,22 @@ async function enter(member) {
   contexts.push(context);
   await context.addInitScript((member) => {
     sessionStorage.setItem(`entre:room:${member.roomId}`, JSON.stringify(member));
+    window.pipPeers = [];
+    window.pipSockets = [];
+    const NativePeer = window.RTCPeerConnection;
+    window.RTCPeerConnection = class extends NativePeer {
+      constructor(...args) {
+        super(...args);
+        window.pipPeers.push(this);
+      }
+    };
+    const NativeSocket = window.WebSocket;
+    window.WebSocket = class extends NativeSocket {
+      constructor(...args) {
+        super(...args);
+        if (String(args[0]).includes("/socket.io")) window.pipSockets.push(this);
+      }
+    };
     navigator.mediaDevices.getDisplayMedia = async () => {
       const canvas = document.createElement("canvas");
       canvas.width = 640;
@@ -48,6 +65,7 @@ async function enter(member) {
     };
   }, member);
   const page = await context.newPage();
+  pages.push(page);
   page.setDefaultTimeout(15000);
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${origin}/room/${member.roomId}`);
@@ -79,6 +97,65 @@ try {
     document.querySelector("video") === window.pipVideo &&
     window.pipVideo.srcObject === window.pipStream && !window.pipVideo.paused,
   ));
+  const background = await viewer.context().newPage();
+  await background.goto("about:blank");
+  await background.bringToFront();
+  const sockets = await viewer.evaluate(() => {
+    const count = window.pipSockets.length;
+    window.pipSockets.at(-1).close(4000, "Signaling-only rotation fixture");
+    return count;
+  });
+  await viewer.waitForFunction(
+    (count) => window.pipSockets.length > count &&
+      window.pipSockets.at(-1).readyState === WebSocket.OPEN,
+    sockets, { polling: 100, timeout: 20000 },
+  );
+  await viewer.getByText("Conectado", { exact: true }).waitFor();
+  assert(await viewer.evaluate(() =>
+    document.pictureInPictureElement === window.pipVideo &&
+    window.pipVideo.srcObject === window.pipStream,
+  ), "signaling rotation keeps native PiP while its page is in the background");
+  const rotatedFrames = await viewer.evaluate(() => window.pipVideo.getVideoPlaybackQuality().totalVideoFrames);
+  await viewer.waitForFunction(
+    (frames) => window.pipVideo.getVideoPlaybackQuality().totalVideoFrames > frames + 2,
+    rotatedFrames, { polling: 100, timeout: 20000 },
+  );
+  for (const affected of [host, viewer]) {
+    const before = await affected.evaluate(() => {
+      const peer = window.pipPeers.find((peer) => peer.connectionState === "connected");
+      // Exercise the transport-recovery branch, then let native RTP reconnect.
+      Object.defineProperty(peer, "connectionState", {
+        configurable: true, get: () => "disconnected",
+      });
+      const sockets = window.pipSockets.length;
+      window.pipSockets.at(-1).close(4000, "Reconnect with media replacement fixture");
+      return sockets;
+    });
+    await affected.waitForFunction(
+      (count) => window.pipSockets.length > count &&
+        window.pipSockets.at(-1).readyState === WebSocket.OPEN,
+      before,
+      { polling: 100, timeout: 20000 },
+    );
+    await affected.getByText("Conectado", { exact: true }).waitFor();
+    await viewer.waitForFunction(
+      () => document.querySelector("video")?.videoWidth > 0,
+      null, { polling: 100, timeout: 20000 },
+    );
+    assert(await viewer.evaluate(() =>
+      document.querySelector("video") === window.pipVideo &&
+      document.pictureInPictureElement === window.pipVideo &&
+      window.pipVideo.srcObject === window.pipStream,
+    ), "reconnecting must keep the native PiP video and stream");
+    const frames = await viewer.evaluate(() => window.pipVideo.getVideoPlaybackQuality().totalVideoFrames);
+    await viewer.waitForFunction(
+      (frames) => window.pipVideo.getVideoPlaybackQuality().totalVideoFrames > frames + 2,
+      frames,
+      { polling: 100, timeout: 20000 },
+    );
+  }
+  await background.close();
+  console.log("PASS background PiP resumes frames after signaling-only rotation and host/viewer reconnection with native peer replacement");
   await exit(viewer).click();
   await viewer.waitForFunction(() => !document.pictureInPictureElement);
   await expect(pip(viewer)).toHaveAttribute("aria-pressed", "false");
@@ -170,6 +247,21 @@ try {
   assert.deepEqual(errors, []);
   console.log("PASS mobile controls fit and stopping the transmission closes native PiP");
   console.log("LIMITS: synthetic capture and native desktop Chrome; Safari fallback is simulated, not an iPhone validation.");
+} catch (error) {
+  for (const page of pages) {
+    console.log("RECOVERY", pages.indexOf(page), await page.evaluate(() => ({
+      status: document.querySelector("header")?.innerText,
+      stage: document.querySelector('[aria-label="Palco principal"]')?.innerText,
+      pip: document.pictureInPictureElement === window.pipVideo,
+      sameVideo: document.querySelector("video") === window.pipVideo,
+      videos: [...document.querySelectorAll("video")].map(video => ({
+        width: video.videoWidth, paused: video.paused, stream: video.srcObject?.id,
+        tracks: video.srcObject?.getTracks().map(track => ({kind:track.kind,state:track.readyState,muted:track.muted})),
+      })),
+      peers: window.pipPeers.map(peer => ({ state:peer.connectionState, signaling:peer.signalingState })),
+    })));
+  }
+  throw error;
 } finally {
   await Promise.all(contexts.map((context) => context.close()));
   await browser.close();

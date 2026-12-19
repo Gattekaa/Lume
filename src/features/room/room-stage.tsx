@@ -45,6 +45,8 @@ export function RoomStage({
     isConnected,
     supportsCapture,
   } = presentation;
+  const hasVideoSession =
+    !!presentation.presenterId && (!isSelfPresenting || !!stream);
   const placeholder = getPresentationPlaceholder(presentation);
   const label = getPresentationLabel(presentation);
   return (
@@ -52,13 +54,17 @@ export function RoomStage({
       aria-label="Palco principal"
       className={`relative flex min-w-0 flex-1 items-center justify-center overflow-hidden bg-[#0c0e10] min-h-0 ${expanded ? "" : "rounded-md border border-line"}`}
     >
-      {stream ? (
-        <MediaVideo
-          stream={stream}
-          local={isSelfPresenting}
-          controls={playerControls}
-        />
-      ) : (
+      {hasVideoSession && (
+        <div className="absolute inset-0">
+          <MediaVideo
+            key={presentation.presenterId}
+            stream={stream}
+            local={isSelfPresenting}
+            controls={playerControls}
+          />
+        </div>
+      )}
+      {!stream && (
         <div className="max-h-full max-w-sm overflow-y-auto px-5 py-16 text-center">
           <MonitorArrowUp
             size={34}
@@ -97,7 +103,7 @@ export function RoomStage({
           )}
         </div>
       )}
-      {!stream && <PlayerControls actions={playerControls} />}
+      {!hasVideoSession && <PlayerControls actions={playerControls} />}
       {!chatVisible && isConnected && <ChatNotifications previews={previews} />}
     </section>
   );

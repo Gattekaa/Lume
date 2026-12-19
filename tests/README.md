@@ -18,13 +18,13 @@ npm run test:e2e -- chat-notifications room-layout
 npm run test:e2e -- --list
 ```
 
-O cenário especializado `errors` exige uma versão de produção em execução (`npm run build` e `npm start`), com a API ativa. Valida as telas de erro publicadas sem o overlay de desenvolvimento do Next.
+O cenário especializado `errors` exige um build compilado em execução (`npm run build` e `npm start`), com a API ativa. Valida as telas de erro da aplicação compilada sem o overlay de desenvolvimento do Next.
 
 A suíte padrão reúne todos os arquivos `*.browser.mjs`, exceto as verificações especializadas: `automatic-sharing` e `media-browsers` exigem Brave no macOS; `hydration` exige a URL de um Next em desenvolvimento; `lan` exige configuração da rede local; `native-text-quality`, `tab-audio-isolation` e `motion-quality` dependem de captura nativa ou recursos específicos do Chrome. `archive` é um diagnóstico externo do provedor, não um teste de aprovação. Execute esses cenários explicitamente com o mesmo comando e os requisitos descritos abaixo.
 
 ## Cenários e requisitos
 
-- `npm run test:e2e -- seo`: navegador sem JavaScript com user agent de crawler social. Verifica metadados no HTML, canônicas, OG/Twitter, JSON-LD, imagem PNG real, ícones, manifest, robots e sitemap. Confere `noindex` e ausência de criação/entrada em salas durante o unfurl. Aceita `BROWSER_WEB_URL` para o endereço testado e `BROWSER_CANONICAL_URL` para o domínio esperado; o padrão canônico é `https://trylume.vercel.app`.
+- `npm run test:e2e -- seo`: navegador sem JavaScript com user agent de crawler social. Verifica metadados no HTML, canônicas, OG/Twitter, JSON-LD, imagem PNG real, ícones, manifest, robots e sitemap. Confere `noindex` e ausência de criação/entrada em salas durante o unfurl. Aceita `BROWSER_WEB_URL` para o endereço testado e `BROWSER_CANONICAL_URL` para o domínio esperado. Defina `BROWSER_CANONICAL_URL` com o mesmo valor de `NEXT_PUBLIC_APP_URL` da aplicação testada.
 
 - `npm run test:e2e -- frontend`: layout e fluxo create/chat/settings em desktop/mobile.
 - `npm run test:e2e -- watch`: status de reprodução externa em dois contextos Chrome, ausência de abas/player interno, permissões, reconexão e acesso à extensão sem sair da sala. O protocolo da extensão é simulado explicitamente.
@@ -80,9 +80,9 @@ No teste nativo de texto, quem assiste escolhe 1080p/Original com Nitidez. Em am
 - `npm run test:e2e -- chat-notifications`: dois remetentes e receptores desktop/touch em sala real, sem capturar mídia pessoal. Verifica chat inicialmente fechado, histórico sem aviso, evento novo com duração individual de seis segundos (relógio do navegador controlado), limite de três avisos por sequência, passagem de cliques, fixação explícita, rascunho, limpeza ao abrir, ausência de replay ao fechar/recarregar e encaixe no fullscreen horizontal. O caminho mobile sem Fullscreen API é uma fixture, não um iPhone físico.
 
 
-## Vercel e execução distribuída
+## Execução distribuída
 
-`npm run test:integration` também executa `tests/integration/vercel.test.ts`: duas instâncias com o mesmo banco, Route Handlers HTTP e endpoint de upgrade separado no formato de Function, broadcast de chat, sinalização SDP maior que 8 KB, permissões, recuperação de apresentador/watch party em outra instância, remoção/encerramento e expiração após morte abrupta. O banco continua precisando ser descartável. O teste de mídia padrão inclui fechamento do transporte de sinalização nos dois lados, preservando tracks locais durante a renegociação. Esses testes não publicam nem provisionam recursos na Vercel.
+`npm run test:integration` também verifica a execução distribuída: duas instâncias com o mesmo banco, Route Handlers HTTP e endpoint de upgrade separado, broadcast de chat, sinalização SDP maior que 8 KB, permissões, recuperação de apresentador/watch party em outra instância, remoção/encerramento e expiração após morte abrupta. O banco continua precisando ser descartável. O teste de mídia padrão inclui fechamento do transporte de sinalização nos dois lados, preservando tracks locais durante a renegociação. A infraestrutura de teste é local e temporária.
 
 
 ## Agregados de uso

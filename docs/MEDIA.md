@@ -20,7 +20,7 @@ O build e a checagem de tipos não comprovam transporte entre redes. Validar des
 
 `node tests/media.browser.mjs` passou com Chrome headless em dois contextos isolados, frontend e backend locais e PostgreSQL real. O teste verificou conexões WebRTC nativas conectadas, microfone sintético nos dois sentidos, liberação da track ao mutar, bytes RTP de vídeo recebidos, parada/reinício de compartilhamento, handler de encerramento pelo navegador, liberação de todas as tracks ao sair e fechamento dos peers, sem exceções não tratadas.
 
-A captura usa uma fixture explícita `canvas.captureStream` no lugar do seletor nativo; o áudio usa o dispositivo sintético do Chrome. Isso valida transporte RTP e ciclo de vida, mas não valida seletor nativo, áudio capturado, dispositivos físicos, redes distintas, NAT/firewall nem upload com grupos maiores. Para executar novamente, iniciar a aplicação na porta 3000 e usar uma instalação local do Chrome. O teste não inicia servidores e não faz deploy.
+A captura usa uma fixture explícita `canvas.captureStream` no lugar do seletor nativo; o áudio usa o dispositivo sintético do Chrome. Isso valida transporte RTP e ciclo de vida, mas não valida seletor nativo, áudio capturado, dispositivos físicos, redes distintas, NAT/firewall nem upload com grupos maiores. Para executar novamente, iniciar a aplicação na porta 3000 e usar uma instalação local do Chrome. O teste exige que a aplicação local já esteja em execução.
 
 `node tests/media-failure.browser.mjs` também passou: em dois contextos locais, uma injeção de falha impede deliberadamente a conclusão de `setRemoteDescription`. Ambos encerraram a tentativa após o timeout de 20 segundos, fecharam os peers e exibiram falha com ação de retry. Depois da falha, uma mensagem atravessou o chat e o status da reprodução externa continuou recebendo comandos da ponte da extensão. A sala não tem player HTML5 de teste. Atualizações de chat/watch não criaram novas tentativas silenciosas; o retry manual criou um peer novo. Trata-se de falha sintética de negociação, não de validação de NAT, firewall ou redes restritivas reais.
 
@@ -97,7 +97,7 @@ Um seletor HTML próprio não concede ao site acesso direto às janelas e ao áu
 Referências: [opções getDisplayMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getDisplayMedia), [preferências podem ser ignoradas](https://w3c.github.io/mediacapture-screen-share/#dom-displaymediastreamoptions-windowaudio), [áudio por aplicativo no Chromium/macOS](https://chromium.googlesource.com/chromium/src/+/71e87a9a6bfb40e74ae715c1052ac4ffaaac5f05) e [filtros de áudio ScreenCaptureKit](https://developer.apple.com/videos/play/wwdc2022/10155/).
 
 
-## Rotação da Function
+## Recuperação da conexão
 
 Perdas transitórias do transporte de sinalização fecham os peers antigos e descartam sinais da geração anterior, mas preservam as tracks locais de captura/microfone. A nova associação à sala recupera a permissão do banco e reconstrói os peers sem abrir outro seletor. Uma desconexão explícita pelo servidor (remoção/encerramento) e o unmount continuam liberando os dispositivos. A regressão de mídia fecha os WebSockets de anfitrião e convidado separadamente e confere recuperação e identidade das tracks.
 

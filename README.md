@@ -10,6 +10,7 @@
 <p align="center">Compartilhe a tela, converse e assista junto. Sem cadastro.</p>
 
 <p align="center">
+  <a href="https://trylume.vercel.app">Acessar o Lume</a> ·
   <a href="#recursos">Recursos</a> ·
   <a href="#rodando-localmente">Instalação</a> ·
   <a href="#arquitetura">Arquitetura</a> ·
@@ -75,11 +76,11 @@ O arquivo `.env.example` contém os valores de desenvolvimento local. Copie-o pa
 
 | Variável | Finalidade |
 | --- | --- |
-| `NEXT_PUBLIC_APP_URL` | URL pública canônica usada em SEO, Open Graph, sitemap e dados estruturados. Em produção: `https://trylume.vercel.app`. |
-| `GOOGLE_SITE_VERIFICATION` | Token opcional fornecido pelo Google Search Console para verificar a propriedade do site. |
+| `NEXT_PUBLIC_APP_URL` | URL canônica usada em SEO, Open Graph, sitemap e dados estruturados. |
+| `GOOGLE_SITE_VERIFICATION` | Token opcional para gerar a metatag de verificação de propriedade. |
 | `DATABASE_URL` | Conexão PostgreSQL usada pelo Prisma; também é o fallback local para notificações e migrações. |
-| `DATABASE_DIRECT_URL` | Conexão direta para `LISTEN/NOTIFY`; obrigatória na Vercel, opcional localmente. |
-| `CRON_SECRET` | Autenticação da limpeza agendada na Vercel. |
+| `DATABASE_DIRECT_URL` | Conexão direta para migrações e `LISTEN/NOTIFY`; usa `DATABASE_URL` como fallback local. |
+| `CRON_SECRET` | Autenticação da rota de limpeza. |
 | `PORT` | Porta única da aplicação local; padrão `3000`. |
 | `WEB_ORIGIN` | Origens exatas autorizadas, separadas por vírgula; localmente, `http://localhost:3000`. |
 | `TEST_DATABASE_URL` | Opcional: banco descartável para os testes de integração. |
@@ -106,19 +107,15 @@ npm run build
 npm start
 ```
 
-`npm start` serve o build do Next e o Socket.IO na mesma porta. Em produção local, configure HTTPS e as origens permitidas. Na Vercel, a API continua sendo atendida pelo Next e o Socket.IO usa sua própria Function.
+`npm start` serve o build do Next e o Socket.IO na mesma porta. A API HTTP e os eventos em tempo real usam a mesma origem da página.
 
 ## SEO e compartilhamento
 
 Metadados centralizados, URLs canônicas, Open Graph e Twitter Cards com a marca do Lume. A página inicial inclui dados estruturados de site e aplicação web. Favicon, ícone para iOS e manifest usam o mesmo símbolo do Gatree e do portfólio.
 
-O sitemap contém somente a página inicial e o guia da extensão. Criação de sala, convites e salas usam `noindex`; previews da Vercel também ficam fora da indexação. Configure `NEXT_PUBLIC_APP_URL` antes de publicar.
+O sitemap contém somente a página inicial e o guia da extensão. Criação de sala, convites e salas usam `noindex`; ambientes de preview também ficam fora da indexação. As URLs canônicas usam `NEXT_PUBLIC_APP_URL`.
 
-## Deploy na Vercel
-
-O projeto inclui Route Handlers do Next para a API HTTP, uma Function exclusiva de Socket.IO, limpeza agendada e migrações para rodar no mesmo projeto Vercel. Configure um PostgreSQL persistente, suas URLs de consulta/conexão direta e as variáveis indicadas em [.env.vercel.example](./.env.vercel.example).
-
-Veja o [guia de deploy](./docs/DEPLOYMENT.md) para configuração, reconexão, limpeza e conferência após publicar. A integração local já cobre duas instâncias; a execução na plataforma deve ser validada depois do deploy.
+A configuração dos metadados fica em `src/lib/seo.ts`. A imagem de compartilhamento é gerada com a marca do Lume, e os ícones para navegador e dispositivos móveis reutilizam o mesmo símbolo.
 
 ## Arquitetura
 
@@ -127,7 +124,7 @@ flowchart LR
     A["Navegador · anfitrião"] <-->|"Tela e voz · WebRTC"| B["Navegador · convidado"]
     A <-->|"HTTP · /api"| N["Next.js · Route Handlers"]
     B <-->|"HTTP · /api"| N
-    A <-->|"WebSocket"| S["Function · Socket.IO"]
+    A <-->|"WebSocket"| S["Socket.IO"]
     B <-->|"WebSocket"| S
     N <--> P[("PostgreSQL · estado e LISTEN/NOTIFY")]
     S <--> P
@@ -144,7 +141,7 @@ flowchart LR
 
 O backend gerencia salas, convites, presença, permissões, chat e sinalização. **Tela e voz trafegam diretamente entre os participantes**, sem passar pelo servidor da aplicação. A preferência de qualidade de cada convidado ajusta a codificação de sua conexão antes do envio.
 
-O banco mantém salas, participações, presença, apresentador, estado de reprodução e as últimas 100 mensagens durante a sessão. O adaptador PostgreSQL do Socket.IO distribui eventos entre instâncias, e o cliente recupera a sala quando uma Function encerra sua conexão. A sala dura no máximo 24 horas; uma queda involuntária do anfitrião permite até dois minutos para reconexão.
+O banco mantém salas, participações, presença, apresentador, estado de reprodução e as últimas 100 mensagens durante a sessão. O adaptador PostgreSQL do Socket.IO distribui eventos entre instâncias, e o cliente recupera a sala quando a conexão com o servidor de sinalização cai. A sala dura no máximo 24 horas; uma queda involuntária do anfitrião permite até dois minutos para reconexão.
 
 ### Limitações atuais
 
@@ -157,7 +154,7 @@ O banco mantém salas, participações, presença, apresentador, estado de repro
 
 ## Prisma e tratamento de erros
 
-O backend usa o cliente tipado do Prisma. A configuração foi criada com `npx prisma@prev init`; o banco novo usa somente a migração `init` em `prisma/migrations`. `npm run db:migrate` executa Prisma Migrate Deploy. O adaptador PostgreSQL do Socket.IO mantém a comunicação entre instâncias.
+O backend usa Prisma ORM 7 com o adaptador PostgreSQL. O schema fica em `prisma/schema.prisma`, a configuração do CLI em `prisma7.config.ts` e a migração inicial em `prisma/migrations`. `npm run db:migrate` aplica as migrações versionadas pelo Prisma. O adaptador PostgreSQL do Socket.IO mantém a comunicação entre instâncias.
 
 No frontend, React Query gerencia as requisições HTTP e o cache atualizado pelos eventos da sala. Criação e entrada não têm retry automático. A aplicação inclui 404, validação de rotas malformadas, error boundary de rota e fallback global, com ações de recuperação.
 
@@ -172,12 +169,18 @@ Consulte ou exporte para CSV com o [guia de métricas](./docs/ANALYTICS.md). A c
 ```sh
 npm test                  # Testes unitários, sem banco ou navegador
 npm run test:integration  # API, Socket.IO e PostgreSQL
-npm run test:e2e          # Fluxos no navegador, executados em sequência
+BROWSER_CANONICAL_URL=http://localhost:3000 npm run test:e2e  # Fluxos no navegador
 ```
 
 Os testes de integração exigem `TEST_DATABASE_URL` apontando para um banco descartável; a variável pode estar em `.env`. Eles iniciam sua própria infraestrutura temporária para HTTP e Socket.IO.
 
 Para os testes de navegador, mantenha a aplicação em execução e tenha **Google Chrome instalado**. É possível selecionar um cenário com `npm run test:e2e -- invite` e consultar todos com `npm run test:e2e -- --list`. Verificações que exigem Brave, rede local ou captura nativa ficam fora da suíte padrão e são executadas explicitamente.
+
+O exemplo usa a URL canônica local de `.env.example`. Se alterar `NEXT_PUBLIC_APP_URL`, use o mesmo valor em `BROWSER_CANONICAL_URL` para as verificações de SEO. Para executar somente as verificações de SEO:
+
+```sh
+BROWSER_CANONICAL_URL=http://localhost:3000 npm run test:e2e -- seo
+```
 
 A lista completa, os requisitos e os limites de cada cenário estão em [tests/README.md](./tests/README.md). Para verificar os tipos e a compilação, use `npm run typecheck` e `npm run build`.
 
@@ -185,12 +188,12 @@ A lista completa, os requisitos e os limites de cada cenário estão em [tests/R
 
 ```text
 src/          Interface, Route Handlers HTTP e cliente de mídia
-api/          Entrada da Function Socket.IO na Vercel
+api/          Entrada do servidor Socket.IO
 server/       Serviços HTTP, eventos em tempo real e ciclo de vida das salas
 shared/       Contratos e validações compartilhados
 prisma/       Schema Prisma e única migração inicial
 extension/    Extensão experimental Manifest V3
-scripts/      Geração de mídia de teste e build da extensão
+scripts/      Ferramentas de teste, build da extensão, mídia sintética e relatórios
 tests/        Testes unitários, integração e navegador
 docs/         Documentação técnica e identidade visual
 ```
@@ -199,9 +202,8 @@ docs/         Documentação técnica e identidade visual
 
 - [Frontend](./docs/FRONTEND.md) — navegação, componentes e estado da interface.
 - [Métricas de uso](./docs/ANALYTICS.md) — definições, privacidade, consultas e exportação.
-- [Deploy na Vercel](./docs/DEPLOYMENT.md) — variáveis, banco, endpoints e verificação.
 - [Backend](./docs/BACKEND.md) — salas, permissões, persistência e eventos.
 - [Mídia](./docs/MEDIA.md) — captura, negociação e transmissão WebRTC.
 - [Design](./docs/DESIGN.md) — tema e decisões de interface.
 - [Extensão](./docs/EXTENSION.md) — protocolo, adaptador e limitações do experimento.
-- [Validação](./docs/VALIDATION.md) — verificações realizadas e pendências.
+- [Validação](./docs/VALIDATION.md) — cobertura dos testes e limites de validação.

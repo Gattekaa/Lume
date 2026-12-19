@@ -7,7 +7,7 @@ Next App Router, React e Tailwind v4. O CSS global define Tailwind, tokens/base 
 - `/join/:invite`: entra diretamente pelo convite, sem nome, formulário ou cadastro. A mesma aba recupera sua participação para não reservar outra vaga.
 - `/room/:id`: sinalização, mídia, chat, participantes, configurações e status da reprodução externa.
 
-A API HTTP usa `/api` e o Socket.IO usa `/api/realtime/socket.io`, ambos na mesma origem da página. Não há URL pública de backend para configurar. Requisições usam credentials omit e Socket.IO withCredentials false; a credencial de participação segue explicitamente no corpo/evento. Em produção, configure HTTPS e a origem exata autorizada no serviço.
+A API HTTP usa `/api` e o Socket.IO usa `/api/realtime/socket.io`, ambos na mesma origem da página. Não há URL pública de backend para configurar. Requisições usam credentials omit e Socket.IO withCredentials false; a credencial de participação segue explicitamente no corpo/evento.
 
 Credenciais de participação e convite do proprietário ficam em sessionStorage, separados da URL de convite. Não há conta nem recuperação de anfitrião: abrir o ID da sala sem credencial pede o convite. Renovar convite invalida entradas futuras pelo anterior. Sair é ação explícita; recarregar apenas desconecta e permite retomada.
 
@@ -75,9 +75,9 @@ O chat fica fixo somente depois de abrir pelo botão Mostrar chat. Configuraçõ
 Abrir o chat limpa os avisos e mantém histórico/rascunho até fechar explicitamente. Fechar não reproduz mensagens antigas. Histórico carregado por room:state/resume, ACKs e mensagens próprias não geram aviso; IDs repetidos são deduplicados. Timers são limpos ao abrir ou desmontar. O mesmo comportamento funciona fora do fullscreen e no canvas horizontal.
 
 
-## Conexão na Vercel
+## Conexão e recuperação
 
-A API usa `/api` e o cliente Socket.IO usa o path `/api/realtime/socket.io`, sem criar um namespace com o prefixo da API. O transporte é `websocket`. A mesma configuração atende desenvolvimento local, rede local e Vercel. Reconexões usam backoff sem limite fixo de cinco tentativas e autenticam novamente a associação à sala. `mergeRoomState` preserva revisões, mensagens e sequências de reprodução já recebidas quando snapshots chegam fora de ordem. Ver DEPLOYMENT.md.
+A API usa `/api` e o cliente Socket.IO usa o path `/api/realtime/socket.io`, sem criar um namespace com o prefixo da API. O transporte é `websocket`. A configuração usa a origem da página tanto no desenvolvimento quanto no acesso pela rede local. Reconexões usam backoff sem limite fixo de cinco tentativas e autenticam novamente a associação à sala. `mergeRoomState` preserva revisões, mensagens e sequências de reprodução já recebidas quando snapshots chegam fora de ordem.
 
 
 ## React Query e recuperação de erros
@@ -90,7 +90,7 @@ A API usa `/api` e o cliente Socket.IO usa o path `/api/realtime/socket.io`, sem
 
 `error.tsx` trata erros inesperados da rota e integra o reset do React Query ao retry do Next.js 16.5. `global-error.tsx` possui seu próprio html/body e tema escuro, sem depender do QueryProvider que pode ter falhado. Mensagens internas e stack nunca são renderizadas. Criação de sala não é repetida automaticamente em caso de falha; só há uma nova tentativa por ação explícita.
 
-O cenário especializado `npm run test:e2e -- errors` deve ser executado com build de produção (`npm start`) e API ativa; o overlay de desenvolvimento do Next intercepta erros de propósito e não representa a tela publicada. Ele confere status 404, URLs inválidas, responsividade, axe, ocultação de detalhes e recuperação do error boundary.
+O cenário especializado `npm run test:e2e -- errors` deve ser executado com build compilado (`npm start`) e API ativa; o overlay de desenvolvimento do Next intercepta erros de propósito e não representa o fallback da aplicação compilada. Ele confere status 404, URLs inválidas, responsividade, axe, ocultação de detalhes e recuperação do error boundary.
 
 
 ## Organização do código

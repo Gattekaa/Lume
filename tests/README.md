@@ -23,6 +23,9 @@ O cenário especializado `errors` exige uma versão de produção em execução 
 A suíte padrão reúne todos os arquivos `*.browser.mjs`, exceto as verificações especializadas: `automatic-sharing` e `media-browsers` exigem Brave no macOS; `hydration` exige a URL de um Next em desenvolvimento; `lan` exige configuração da rede local; `native-text-quality`, `tab-audio-isolation` e `motion-quality` dependem de captura nativa ou recursos específicos do Chrome. `archive` é um diagnóstico externo do provedor, não um teste de aprovação. Execute esses cenários explicitamente com o mesmo comando e os requisitos descritos abaixo.
 
 ## Cenários e requisitos
+
+- `npm run test:e2e -- seo`: navegador sem JavaScript com user agent de crawler social. Verifica metadados no HTML, canônicas, OG/Twitter, JSON-LD, imagem PNG real, ícones, manifest, robots e sitemap. Confere `noindex` e ausência de criação/entrada em salas durante o unfurl. Aceita `BROWSER_WEB_URL` para o endereço testado e `BROWSER_CANONICAL_URL` para o domínio esperado; o padrão canônico é `https://trylume.vercel.app`.
+
 - `npm run test:e2e -- frontend`: layout e fluxo create/chat/settings em desktop/mobile.
 - `npm run test:e2e -- watch`: status de reprodução externa em dois contextos Chrome, ausência de abas/player interno, permissões, reconexão e acesso à extensão sem sair da sala. O protocolo da extensão é simulado explicitamente.
 - `npm run test:e2e -- media`: RTC real local com mídia sintética e captura canvas, lifecycle de tracks.

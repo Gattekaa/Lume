@@ -75,6 +75,8 @@ O arquivo `.env.example` contém os valores de desenvolvimento local. Copie-o pa
 
 | Variável | Finalidade |
 | --- | --- |
+| `NEXT_PUBLIC_APP_URL` | URL pública canônica usada em SEO, Open Graph, sitemap e dados estruturados. Em produção: `https://trylume.vercel.app`. |
+| `GOOGLE_SITE_VERIFICATION` | Token opcional fornecido pelo Google Search Console para verificar a propriedade do site. |
 | `DATABASE_URL` | Conexão PostgreSQL usada pelo Prisma; também é o fallback local para notificações e migrações. |
 | `DATABASE_DIRECT_URL` | Conexão direta para `LISTEN/NOTIFY`; obrigatória na Vercel, opcional localmente. |
 | `CRON_SECRET` | Autenticação da limpeza agendada na Vercel. |
@@ -105,6 +107,12 @@ npm start
 ```
 
 `npm start` serve o build do Next e o Socket.IO na mesma porta. Em produção local, configure HTTPS e as origens permitidas. Na Vercel, a API continua sendo atendida pelo Next e o Socket.IO usa sua própria Function.
+
+## SEO e compartilhamento
+
+Metadados centralizados, URLs canônicas, Open Graph e Twitter Cards com a marca do Lume. A página inicial inclui dados estruturados de site e aplicação web. Favicon, ícone para iOS e manifest usam o mesmo símbolo do Gatree e do portfólio.
+
+O sitemap contém somente a página inicial e o guia da extensão. Criação de sala, convites e salas usam `noindex`; previews da Vercel também ficam fora da indexação. Configure `NEXT_PUBLIC_APP_URL` antes de publicar.
 
 ## Deploy na Vercel
 

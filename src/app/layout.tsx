@@ -2,18 +2,14 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { QueryProvider } from "@/components/query-provider";
+import { defaultMetadata } from "@/lib/seo";
 const geist = localFont({
   src: "../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2",
   display: "swap",
   variable: "--font-geist",
   weight: "100 900",
 });
-export const metadata: Metadata = {
-  title: "Lume · Salas privadas",
-  applicationName: "Lume",
-  description:
-    "Abra uma sala, compartilhe o link e esteja junto. Tela, voz e chat, sem cadastro.",
-};
+export const metadata: Metadata = defaultMetadata;
 export const viewport: Viewport = {
   themeColor: "#111315",
   colorScheme: "dark",

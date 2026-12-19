@@ -10,6 +10,14 @@ const config: NextConfig = {
   outputFileTracingIncludes: {
     "/api/extension/download": ["./extension/**/*"],
   },
+  async headers() {
+    return ["/new", "/join/:path*", "/room/:path*", "/api/:path*"].map(
+      (source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      }),
+    );
+  },
   allowedDevOrigins: [
     ...new Set(["localhost", "127.0.0.1", "[::1]", ...origins]),
   ],

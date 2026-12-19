@@ -5,6 +5,14 @@ import {
   DownloadSimple,
 } from "@phosphor-icons/react/dist/ssr";
 import { Header, button } from "@/components/ui";
+import { publicPageMetadata } from "@/lib/seo";
+
+export const metadata = publicPageMetadata(
+  "/extension",
+  "Extensão para assistir junto | Lume",
+  "Baixe a extensão experimental do Lume e veja como instalar no Chrome, Brave ou Edge para sincronizar a reprodução em players externos.",
+);
+
 export default function Extension() {
   return (
     <>

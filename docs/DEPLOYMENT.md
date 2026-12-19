@@ -15,6 +15,8 @@ Use [.env.vercel.example](../.env.vercel.example) como referência. Não envie o
 | --- | --- |
 | `DATABASE_URL` | URL PostgreSQL com TLS; pode ser a URL com pooler. |
 | `DATABASE_DIRECT_URL` | URL direta ou session-mode para o **mesmo banco**, com suporte a `LISTEN/NOTIFY`. |
+| `NEXT_PUBLIC_APP_URL` | URL canônica HTTPS para SEO e compartilhamento; em produção, `https://trylume.vercel.app`. |
+| `GOOGLE_SITE_VERIFICATION` | Opcional: token de verificação do Google Search Console. |
 | `WEB_ORIGIN` | Origem HTTPS exata do app, como `https://seu-projeto.vercel.app`. Aceita várias origens separadas por vírgula. |
 | `CRON_SECRET` | Segredo aleatório de pelo menos 32 bytes para autenticar a limpeza agendada. |
 
@@ -22,7 +24,15 @@ O frontend usa caminhos relativos na mesma origem da página: `/api` para HTTP e
 
 As URLs e o domínio no exemplo são placeholders. Para gerar um segredo localmente, use `openssl rand -hex 32` e salve o resultado diretamente na variável da Vercel.
 
-Para um primeiro deploy, o domínio normalmente segue o nome do projeto. Se a URL escolhida pela Vercel for diferente, corrija `WEB_ORIGIN` e faça outro deploy. Domínios customizados e previews precisam estar na lista exata de origens; não há liberação por curinga.
+Para um primeiro deploy, o domínio normalmente segue o nome do projeto. Se a URL escolhida pela Vercel for diferente, corrija `WEB_ORIGIN` e `NEXT_PUBLIC_APP_URL` e faça outro deploy. Domínios customizados e previews precisam estar na lista exata de origens; não há liberação por curinga.
+
+## SEO e compartilhamento
+
+`NEXT_PUBLIC_APP_URL` centraliza o domínio usado nas URLs canônicas, Open Graph, Twitter Cards, sitemap e dados estruturados. Configure o domínio público definitivo antes do build; a origem da requisição não altera os links canônicos.
+
+Somente `/` e `/extension` entram no sitemap. As páginas `/new`, `/join/...` e `/room/...` recebem `noindex, nofollow` no HTML e no header `X-Robots-Tag`. Os previews da Vercel bloqueiam indexação e geram sitemap vazio. O cartão de compartilhamento usa apenas a marca e textos públicos, sem consultar dados das salas.
+
+O token `GOOGLE_SITE_VERIFICATION` habilita a tag de verificação quando informado. A propriedade precisa ser verificada no Search Console; o app não envia o sitemap ao Google automaticamente.
 
 ## Build e endpoints
 

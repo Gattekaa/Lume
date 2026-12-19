@@ -9,9 +9,15 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { Header, button } from "@/components/ui";
 import { PreviewPlayer } from "@/components/preview-player";
+import { SiteStructuredData } from "@/components/site-structured-data";
+import { publicPageMetadata, site } from "@/lib/seo";
+
+export const metadata = publicPageMetadata("/", site.title, site.description);
+
 export default function Home() {
   return (
     <>
+      <SiteStructuredData />
       <Header />
       <main id="main" className="mx-auto max-w-7xl px-5 sm:px-8">
         <section className="grid items-center gap-12 py-14 md:py-20 lg:grid-cols-[.85fr_1.15fr] lg:gap-16">
